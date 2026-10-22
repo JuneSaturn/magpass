@@ -1,0 +1,23 @@
+import { Button, VerticalBox } from "std-widgets.slint";
+
+import { GameInfo } from "../types.slint";
+
+export component GameDetailView inherits VerticalLayout {
+    in property <GameInfo> game;
+    callback back();
+
+    padding: 16px;
+    spacing: 12px;
+    alignment: start;
+
+    HorizontalLayout {
+        alignment: start; // 버튼이 가로로 꽉 차게 늘어나지 않도록
+        Button {
+            text: @tr("Back");
+            clicked => { root.back(); }
+        }
+    }
+    Text { text: game.title; font-size: 24px; color: #000000; }
+    Text { text: @tr("Last played: {}", game.last-played); color: #000000; }
+    Text { text: @tr("Playtime: {}", game.playtime); color: #000000; }
+}

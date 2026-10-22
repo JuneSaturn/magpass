@@ -1,0 +1,115 @@
+
+import { AppState } from "state.slint";
+import { GameInfo, Page } from "./types.slint";
+import { GameDetailView } from "./views/game-page.slint";
+
+import { Button, VerticalBox } from "std-widgets.slint";
+
+export { AppState, GameInfo, Page, GameDetailView }
+
+// Profile Picture
+component ProfilePicture inherits Rectangle {
+    in-out property <image> profile-image;
+    in property <length> size: 48px;
+
+    width: root.size;
+    height: root.size;
+    border-radius: self.width / 2;
+    clip: true;
+    background: #4a17f0;
+
+    Image {
+        source: root.profile-image;
+        width: parent.width;
+        height: parent.height;
+        image-fit: cover;
+    }
+
+    Rectangle {
+        border-radius: parent.border-radius;
+        border-width: 1px;
+        border-color: #000000;
+    }
+}
+
+// Game Card
+component GameCard inherits Rectangle {
+    in property <GameInfo> game;
+    callback clicked(); // 카드가 눌렸다고 밖에 알리는 신호
+
+    width: 320px;
+    height: 110px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: #000000;
+    background: #F2F2F2;
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 8px;
+        Text { text: game.title; font-size: 16px; color: #000000; }
+        Text { text: @tr("Last played: {}", game.last-played); color: #000000; }
+        Text { text: @tr("Play time: {}", game.playtime); color: #000000; }
+    }
+
+    // 카드 전체를 덮는 투명한 클릭 영역 (맨 마지막에 둬야 맨 위에 깔림)
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// ── 화면 1: 라이브러리 ──────────────────────────
+component LibraryView inherits HorizontalLayout {
+    in property <string> user-name;
+    in property <image> profile-image;
+    in property <[GameInfo]> games;
+    callback game-selected(int);        // 몇 번째 게임이 골라졌는지 알림
+
+    padding: 16px;
+    spacing: 12px;
+    alignment: start;
+
+    ProfilePicture {
+        profile-image: root.profile-image;
+        size: 48px;
+    }
+    Text {
+        text: @tr("{}'s Library", root.user-name);
+        color: #000000;
+    }
+    for game[index] in root.games: GameCard {
+        game: game;
+        clicked => { root.game-selected(index); }
+    }
+}
+
+// Actual Screen
+export component AppWindow inherits Window {
+    title: "MagPass";
+    background: #F2F2F2;
+
+    in property <string> user-name: "John Doe";
+    in property <image> profile-image;
+    in property <[GameInfo]> games: [
+        { title: "A", last-played: "2026-10-20", first-played: "2026-10-20", playtime: "12:00" },
+        { title: "B", last-played: "2026-09-02", first-played: "2026-09-02", playtime: "3:00" },
+    ];
+    in-out property <Page> current-page: Page.library;
+    in-out property <int> selected-index: -1;   // -1 = 아직 아무것도 안 고름
+
+    if root.current-page == Page.library: LibraryView {
+        user-name: root.user-name;
+        profile-image: root.profile-image;
+        games: root.games;
+        game-selected(index) => {
+            root.selected-index = index;
+            root.current-page = Page.game-detail;
+        }
+    }
+
+    if root.current-page == Page.game-detail: GameDetailView {
+        game: root.games[root.selected-index];
+        back => { root.current-page = Page.library; }
+    }
+}

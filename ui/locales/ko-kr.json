@@ -1,0 +1,171 @@
+{
+    "standard": {
+        "appName": "MagPass Hub",
+        "appVersion": "버전 1.0.0",
+        "appDescription": "MagPass Hub는 MagPass를 관리하고, MagPass를 지원하는 게임을 즐기기 위한 허브입니다.",
+        "appAuthor": "June Saturn",
+        "appLicense": "MIT 라이선스",
+
+        "pending": "작업 중...",
+        "completed": "완료되었습니다.",
+
+        "issue": "발행하기",
+        "import": "가져오기",
+        "export": "내보내기",
+        "duplicate": "복제하기",
+        "convertForPlaydate": "Playdate 전용으로 변환 복제하기",
+        "fullDuplicate": "완전 복제하기",
+        "duplicateGameRecordsOnly": "게임 기록만 복제하기",
+        "duplicateProfileOnly": "MagPass 자체 기록만 복제하기",
+        "split": "쪼개기",
+        "merge": "합치기",
+        "delete": "삭제하기",
+        "backup": "백업하기",
+        "backupToCloud": "클라우드에 백업하기",
+        "oneClickBackup": "원클릭 백업",
+        "oneTouchBackup": "원터치 백업",
+        "upload": "업로드하기",
+        "download": "다운로드하기",
+        "sync": "동기화하기",
+
+        "noRecord": "기록 없음",
+        "noMagPass": "MagPass 없음",
+        "noGame": "게임 없음",
+        "guest": "게스트"
+    },
+
+    "importMenu": {
+        "importMessage": "파일을 끌어오시거나 가져오기 버튼을 눌러주세요."
+    },
+
+    "gameFile": {
+        "saveFile": "저장 파일",
+        "version": "버전",
+        "id": "고유번호"
+    },
+
+    "general": {
+        "ID": "ID",
+        "displayName": "표시되는 이름",
+        "avatar": "프로필 사진",
+        "issueTime": "이 MagPass를 발행한 시간",
+        "lastLoginTime": "최근에 접속한 시간",
+        "lastPlayedGame": "최근에 플레이한 게임",
+        "languages": [
+            "제1언어",
+            "제2언어",
+            "제3언어"
+        ]
+    },
+
+    "magpass": {
+        "import": "가져오기",
+        "export": "내보내기",
+        "duplicate": "복제하기",
+        "convertForPlaydate": "Playdate 전용으로 변환 복제",
+        "fullDuplicate": "완전 복제",
+        "duplicateGameRecordsOnly": "게임 기록만 복제",
+        "duplicateProfileOnly": "MagPass 자체 기록만 복제"
+    },
+
+    "multiplayer": {
+        "recentOnlineGame": "최근 즐긴 온라인 게임",
+        "recentP2PGame": "최근 P2P 멀티플레이를 즐긴 게임",
+        "recentLocalGame": "최근 로컬 멀티플레이를 즐긴 게임",
+        "recentCoopGame": "최근 코옵 멀티플레이를 즐긴 게임",
+        "recentOnlinePlayTime": "최근 온라인 게임을 즐긴 시간",
+        "recentP2PPlayTime": "최근 P2P 멀티플레이를 즐긴 시간",
+        "recentLocalPlayTime": "최근 로컬 멀티플레이를 즐긴 시간",
+        "recentCoopPlayTime": "최근 코옵 멀티플레이를 즐긴 시간",
+        "recentP2PFriends": "최근 P2P로 게임을 같이 한 친구(의 MagPass)",
+        "recentLocalFriends": "최근 로컬 통신으로 게임을 같이 한 친구(의 MagPass)",
+        "recentCoopFriends": "최근 코옵으로 게임을 같이 한 친구(의 MagPass)"
+    },
+
+    "private": {
+        "realNameLast": "실명 성",
+        "realNameFirst": "실명 이름",
+        "birthday": "생일",
+        "region": "국가 및 지역",
+        "subRegion1": "지역",
+        "subRegion2": "지역",
+        "dateDisplay": "날짜 표시",
+        "personalColor": "퍼스널 컬러",
+        "colorBlindness": "색각 이상",
+        "photosensitivity": "광과민성 발작",
+        "preferredDevice": "선호하는 기기",
+        "preferredGame": "선호하는 게임",
+        "mostPlayedGame": "가장 많이 플레이한 게임"
+    },
+
+    "otherSentences": {
+        "selectGame": "게임을 선택해 주세요.",
+        "specifyGamePath": "게임이 설치된 경로를 지정해 주세요.",
+        "gameFileNotFound": "지정하신 경로에서 유효한 게임 파일을 찾지 못했습니다.",
+        "noMagPass": "게임에 MagPass가 없습니다.",
+
+        "deleteMagPass": "갖고 계신 MagPass를 영구적으로 삭제합니다. 삭제 이후에는 복구하실 수 없습니다.",
+        "backupMagPass": "갖고 계신 MagPass를 Dropbox, OneDrive, Google Drive, iCloud 등의 클라우드에 백업하여 데이터 손실을 예방할 수 있습니다. 이 기능을 이용하시려면 인터넷에 연결되어 있어야 합니다.",
+        "uploadMagPass": "지금 당장, 현 상태의 MagPass 하나를 클라우드 저장소에 업로드합니다.",
+        "downloadMagPass": "클라우드 저장소에 업로드된 MagPass를 다운로드합니다. 다운로드 이후에는 현 상태의 MagPass가 덮어씌워집니다.",
+        "syncMagPass": "MagPass 하나를 클라우드 저장소에 업로드한 후, 변동이 있을 때마다 계속해서 덮어씌웁니다. 다른 기기에서 게임을 플레이하실 때, 파일을 일일이 옮길 필요 없이 유지 백업 상태의 MagPass를 불러와 게임을 이어하실 수 있습니다.",
+
+        "splitMagPass": "MagPass 안에 너무 많은 게임 기록이 들어 있을 경우, 쪼개기를 통해 MagPass 하나를 여러 개로 만들어 용량을 절감할 수 있습니다. 차후에 다시 합치기도 가능합니다.",
+        "whichMagPassToSplit": "어느 MagPass를 쪼개시겠습니까?",
+        "splitExplanation": "[NAME](으)로부터 쪼개진 MagPass는 원본으로부터 한 번 복제된 MagPass로 정보에 기록됩니다. 그 외에 미치는 영향은 없습니다.",
+        "totalSplits": "쪼갠 횟수 (쪼개짐 제외)",
+
+        "mergeMagPass": "서로 다른 게임 기록을 같은 MagPass 안에서 관리하고 싶을 경우, MagPass 여러 개를 하나로 합칠 수 있습니다. 차후에 다시 쪼개기도 가능합니다.",
+        "whichMagPassToMerge": "어느 MagPass를 기준으로 합치시겠습니까?"
+
+    },
+
+    "user": {
+        "nameCharacters": "이름에 사용할 수 있는 문자: 로마자(다이어크리틱 포함), 키릴 문자, 한글, 가나 문자, 허용 특수문자(목록 보기)",
+        "privacyNotice": "주의! 개인 정보를 작성하실 때에는 신중해야 합니다. MagPass는 발행자 본인이 직접 관리해야 하는 로컬 파일로, 고수준의 보안을 보장하지 않습니다."
+    },
+
+    "settings": {
+        "interface": "인터페이스",
+        "colorMode": "모드",
+        "dark": "다크",
+        "light": "라이트",
+        "deviceColor": "기기값",
+        "otherColors": "그 외의 색상 설정",
+
+        "soundEffects": "효과음",
+        "backgroundMusic": "배경음악",
+        "onAsDefault": "켜진 것을 기본값으로",
+        "offAsDefault": "꺼진 것을 기본값으로",
+        "preserveOption": "켜지면 켜진 대로 꺼지면 꺼진 대로 기억하기",
+        "dontChangeBackgroundMusic": "게임이 활성화되어도 배경음악 바꾸지 않기",
+
+        "language": "언어",
+        "translationContribution": "사용자 번역 기여는 https://junesaturn.io/magpass/helptranslate에서 가능합니다.",
+
+        "openSourceLicenses": "오픈소스 라이선스",
+        "credits": "크레딧",
+        "about": "이 앱에 대한 정보",
+        "aboutForMac": "이 MagPass Hub에 대하여"
+    },
+
+    "os": {
+        "windows": "Windows", 
+        "macos": "macOS",
+        "linux": "Linux",
+        "android": "Android",
+        "ios": "iOS",
+
+        "pc": "PC",
+        "mobile": "모바일",
+        "console": "게임기"
+    },
+
+    "dateFormats": {
+        "ymd": "년 월 일",
+        "dmy": "일 월 년",
+        "mdy": "월 일 년",
+        "day": "요일 표시"
+    }
+
+}

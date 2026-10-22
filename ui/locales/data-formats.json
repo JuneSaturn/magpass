@@ -1,0 +1,80 @@
+{
+    "global": {
+        "ddmmyyyy": "DD/MM/YYYY",
+        "ddmmyy": "DD/MM/YY",
+        "mmddyyyy": "MM/DD/YYYY",
+        "mmddyy": "MM/DD/YY",
+        "yyyymmdd": "YYYY-MM-DD",
+        "yyyymd": "YYYY-M-D",
+        "hms": "HH:mm:ss",
+        "hms12": "hh:mm:ss am/pm",
+        "day": "day",
+        "sun": "Sun",
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat"
+    },
+
+    "chinese": {
+        "yyyymmdd": "YYYY年MM月DD日",
+        "yyyymd": "YYYY年M月D日",
+        "hms": "HH时mm分ss秒",
+        "hms12": "上午/下午 hh时mm分ss秒",
+        "day": "星期",
+        "sun": "日",
+        "mon": "一",
+        "tue": "二",
+        "wed": "三",
+        "thu": "四",
+        "fri": "五",
+        "sat": "六"
+    },
+
+    "french": {
+        "yyyymmdd": "DD/MM/YYYY",
+        "yyyymd": "D/M/YYYY",
+        "hms": "[HH]h[mm]m[ss]s",
+        "hms12": "[hh]h[mm]m[ss]s",
+        "day": "jour",
+        "sun": "dim",
+        "mon": "lun",
+        "tue": "mar",
+        "wed": "mer",
+        "thu": "jeu",
+        "fri": "ven",
+        "sat": "sam"
+    },
+
+    "japanese": {
+        "yyyymmdd": "YYYY年MM月DD日",
+        "yyyymd": "YYYY年M月D日",
+        "hms": "HH時mm分ss秒",
+        "hms12": "午前/午後 hh時mm分ss秒",
+        "day": "曜日",
+        "sun": "日",
+        "mon": "月",
+        "tue": "火",
+        "wed": "水",
+        "thu": "木",
+        "fri": "金",
+        "sat": "土"
+    },
+
+    "korean": {
+        "yyyymmdd": "YYYY년 MM월 DD일",
+        "yyyymd": "YYYY년 M월 D일",
+        "hms": "HH시 mm분 ss초",
+        "hms12": "오전/오후 hh시 mm분 ss초",
+        "day": "요일",
+        "sun": "일",
+        "mon": "월",
+        "tue": "화",
+        "wed": "수",
+        "thu": "목",
+        "fri": "금",
+        "sat": "토"
+    }
+}
