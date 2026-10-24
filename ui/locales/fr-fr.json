@@ -1,0 +1,172 @@
+{
+    "standard": {
+        "appName": "MagPass Hub",
+        "appVersion": "1.0.0 version",
+        "appDescription": "MagPass Hub est un hub pour gérer MagPass et profiter des jeux qui le supportent.",
+        "appAuthor": "June Saturn",
+        "appLicense": "MIT License",
+
+        "processing": "En cours...",
+        "completed": "Terminé",
+
+        "issue": "Émettre",
+        "import": "Importer",
+        "export": "Exporter",
+        "duplicate": "Dupliquer",
+        "convertForPlaydate": "Convertir pour Playdate",
+        "duplicateEverything": "Dupliquer tout",
+        "duplicateSaveDataOnly": "Dupliquer les données de sauvegarde seulement",
+        "duplicateProfileOnly": "Dupliquer le profil seulement",
+        "split": "Diviser",
+        "merge": "Fusionner",
+        "delete": "Supprimer",
+        "backup": "Sauvegarde",
+        "backupToCloud": "Sauvegarde dans le cloud",
+        "oneClickBackup": "Sauvegarde en un clic",
+        "oneTouchBackup": "Sauvegarde d’une seule touche",
+        "upload": "Téléverser",
+        "download": "Télécharger",
+        "sync": "Synchroniser",
+
+        "signed": "Signé",
+
+        "noRecord": "Aucun enregistrement",
+        "noMagPass": "Pas de MagPass",
+        "noGame": "Pas de jeu",
+        "guest": "Invité"
+    },
+
+    "importMenu": {
+        "importMessage": "Faites glisser les fichiers ici ou cliquez sur le bouton d'importation."
+    },
+
+    "gameFile": {
+        "saveData": "Données de sauvegarde",
+        "version": "Version",
+        "id": "ID"
+    },
+
+    "general": {
+        "ID": "ID",
+        "displayName": "Nom d'affichage",
+        "avatar": "Avatar",
+        "issuedAt": "Émis le",
+        "lastLoggedInAt": "Dernière connexion le",
+        "lastPlayedGame": "Dernier jeu joué",
+        "languages": [
+            "Langue maternelle",
+            "Deuxième langue",
+            "Troisième langue"
+        ]
+    },
+
+    "magpass": {
+        "import": "Importer",
+        "export": "Exporter",
+        "duplicate": "Dupliquer",
+        "convertForPlaydate": "Convertir pour Playdate",
+        "fullDuplicate": "Dupliquer entièrement",
+        "duplicateGameRecordsOnly": "Dupliquer les données seulement",
+        "duplicateProfileOnly": "Dupliquer le profil seulement"
+    },
+
+    "multiplayer": {
+        "recentOnlineGame": "Jeu en ligne joué récemment",
+        "recentP2PGame": "Jeu multijoueur en connexion directe joué récemment",
+        "recentLocalGame": "Jeu multijoueur local joué récemment",
+        "recentCoopGame": "Jeu multijoueur en coopération joué récemment",
+        "recentOnlinePlayedAt": "Dernière partie le",
+        "recentP2PPlayedAt": "Dernière partie le",
+        "recentLocalPlayedAt": "Dernière partie le",
+        "recentCoopPlayedAt": "Dernière partie le",
+        "recentP2PFriends": "Amis avec qui vous avez récemment joué en connexion directe (leur MagPass)",
+        "recentLocalFriends": "Amis avec qui vous avez récemment joué en local (leur MagPass)",
+        "recentCoopFriends": "Amis avec qui vous avez récemment joué en coopération (leur MagPass)"
+    },
+
+    "private": {
+        "realNameLast": "Nom",
+        "realNameFirst": "Prénom",
+        "birthday": "Date de naissance",
+        "region": "Pays ou région",
+        "subRegion1": "Région",
+        "subRegion2": "Région",
+        "dateDisplay": "Affichage de la date",
+        "personalColor": "Couleur personnelle",
+        "colorBlindness": "Daltonisme",
+        "photosensitivity": "Photosensibilité",
+        "preferredDevice": "Appareil préféré",
+        "preferredGame": "Jeu préféré",
+        "mostPlayedGame": "Jeu le plus joué"
+    },
+
+    "otherSentences": {
+        "selectGame": "Sélectionnez un jeu.",
+        "specifyGamePath": "Veuillez spécifier le chemin où le jeu est installé.",
+        "gameFileNotFound": "Le fichier de jeu valide n'a pas été trouvé à l’emplacement spécifié.",
+        "noMagPass": "Aucune MagPass pour ce jeu.",
+
+        "deleteMagPass": "Votre MagPass sera définitivement supprimé. Une fois supprimé, il ne pourra pas être récupéré.",
+        "backupMagPass": "Vous pouvez sauvegarder votre MagPass sur des services de stockage cloud comme Dropbox, OneDrive, Google Drive et iCloud pour éviter toute perte de données. Une connexion Internet est requise.",
+        "uploadMagPass": "Téléversement de votre MagPass actuel vers le stockage cloud.",
+        "downloadMagPass": "Téléchargement de votre MagPass depuis le stockage cloud. Après le téléchargement, votre MagPass actuel sera remplacé.",
+        "syncMagPass": "Après avoir téléversé un MagPass vers le stockage cloud, celui-ci sera automatiquement mis à jour à chaque modification. Lorsque vous jouez à des jeux sur d’autres appareils, vous pouvez charger le MagPass synchronisé sans avoir à transférer manuellement les fichiers.",
+
+        "splitMagPass": "S’il y a trop de jeux enregistrés dans votre MagPass, vous pouvez le diviser en plusieurs fichiers pour économiser de l’espace. Vous pouvez les fusionner plus tard si nécessaire.",
+        "whichMagPassToSplit": "Quel MagPass souhaitez-vous diviser ?",
+        "splitExplanation": "Le MagPass divisé sera enregistré comme une copie de l’original dans les informations. Il n’y aura aucun autre impact.",
+        "totalSplits": "Nombre total de divisions, hors celles enregistrées dans ce MagPass",
+
+        "mergeMagPass": "Si vous souhaitez gérer les données de jeu de différents jeux dans le même MagPass, vous pouvez fusionner plusieurs fichiers MagPass en un seul. Vous pouvez les diviser à nouveau plus tard si nécessaire.",
+        "whichMagPassToMerge": "Quel MagPass souhaitez-vous utiliser comme base pour la fusion ?"
+    },
+
+    "user": {
+        "nameCharacters": "Caractères autorisés dans les noms : latin (avec diacritiques), cyrillique, coréen, kana et caractères spéciaux autorisés (voir la liste)",
+        "privacyNotice": "Attention ! Soyez prudent lorsque vous saisissez des informations personnelles. MagPass est un fichier local qui doit être géré directement par l’utilisateur et ne garantit pas un niveau élevé de sécurité."
+    },
+
+    "settings": {
+        "interface": "Interface",
+        "colorMode": "Mode de couleur",
+        "dark": "Sombre",
+        "light": "Clair",
+        "deviceColor": "Couleur de l'appareil",
+        "otherColors": "Autres paramètres de couleur",
+
+        "soundEffects": "Effets sonores",
+        "backgroundMusic": "Musique",
+        "onByDefault": "Activé par défaut",
+        "offByDefault": "Désactivé par défaut",
+        "rememberOption": "Mémoriser l’état activé ou désactivé",
+        "dontChangeBackgroundMusic": "Ne pas changer la musique lorsque le jeu est actif",
+
+        "language": "Langue",
+        "translationContribution": "Les contributions à la traduction sont les bienvenues sur https://junesaturn.io/magpass/helptranslate.",
+
+        "openSourceLicenses": "License open source",
+        "credits": "Crédits",
+        "about": "Infos sur l’application",
+        "aboutForMac": "À propos de ce MagPass Hub"
+    },
+
+    "os": {
+        "windows": "Windows", 
+        "macos": "macOS",
+        "linux": "Linux",
+        "android": "Android",
+        "ios": "iOS",
+
+        "pc": "PC",
+        "mobile": "Mobile",
+        "console": "Console"
+    },
+
+    "dateFormats": {
+        "ymd": "Année-Mois-Jour",
+        "dmy": "Jour-Mois-Année",
+        "mdy": "Mois-Jour-Année",
+        "day": "Jour de la semaine"
+    }
+
+}

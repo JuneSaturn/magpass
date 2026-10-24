@@ -1,0 +1,172 @@
+{
+    "standard": {
+        "appName": "MagPass Hub",
+        "appVersion": "version 1.0.0",
+        "appDescription": "MagPass Hub is a hub for managing MagPass and enjoying games that support MagPass.",
+        "appAuthor": "June Saturn",
+        "appLicense": "MIT License",
+
+        "processing": "Processing...",
+        "completed": "Completed",
+
+        "issue": "Issue",
+        "import": "Import",
+        "export": "Export",
+        "duplicate": "Duplicate",
+        "convertForPlaydate": "Convert for Playdate",
+        "duplicateEverything": "Duplicate everything",
+        "duplicateSaveDataOnly": "Duplicate save data only",
+        "duplicateProfileOnly": "Duplicate profile only",
+        "split": "Split",
+        "merge": "Merge",
+        "delete": "Delete",
+        "backup": "Backup",
+        "backupToCloud": "Backup to Cloud",
+        "oneClickBackup": "One-Click Backup",
+        "oneTouchBackup": "One-Touch Backup",
+        "upload": "Upload",
+        "download": "Download",
+        "sync": "Sync",
+
+        "signed": "Signed",
+
+        "noRecord": "No Record",
+        "noMagPass": "No MagPass",
+        "noGame": "No Game",
+        "guest": "Guest"
+    },
+
+    "importMenu": {
+        "importMessage": "Drag files here or click the import button."
+    },
+
+    "gameFile": {
+        "saveData": "Save data",
+        "version": "Version",
+        "id": "ID"
+    },
+
+    "general": {
+        "ID": "ID",
+        "displayName": "Display name",
+        "avatar": "Avatar",
+        "issuedAt": "Issued on",
+        "lastLoggedInAt": "Last logged in on",
+        "lastPlayedGame": "Last played game",
+        "languages": [
+            "Native language",
+            "Second language",
+            "Third language"
+        ]
+    },
+
+    "magpass": {
+        "import": "Import",
+        "export": "Export",
+        "duplicate": "Duplicate",
+        "convertForPlaydate": "Convert for Playdate",
+        "fullDuplicate": "Full Duplicate",
+        "duplicateSaveDataOnly": "Duplicate save data only",
+        "duplicateProfileOnly": "Duplicate profile only"
+    },
+
+    "multiplayer": {
+        "recentOnlineGame": "Recently played online game",
+        "recentP2PGame": "Recently played P2P multiplayer game",
+        "recentLocalGame": "Recently played local multiplayer game",
+        "recentCoopGame": "Recently played co-op multiplayer game",
+        "recentOnlinePlayedAt": "Last played on",
+        "recentP2PPlayedAt": "Last played on",
+        "recentLocalPlayedAt": "Last played on",
+        "recentCoopPlayedAt": "Last played on",
+        "recentP2PFriends": "Friends recently played with via P2P (their MagPass)",
+        "recentLocalFriends": "Friends recently played with locally (their MagPass)",
+        "recentCoopFriends": "Friends recently played with via co-op (their MagPass)"
+    },
+
+    "private": {
+        "realNameLast": "Last name",
+        "realNameFirst": "First name",
+        "birthday": "Birthday",
+        "region": "Country or Region",
+        "subRegion1": "Region",
+        "subRegion2": "Region",
+        "dateDisplay": "Date format",
+        "personalColor": "Personal color",
+        "colorBlindness": "Color blindness",
+        "photosensitivity": "Photosensitivity",
+        "preferredDevice": "Preferred device",
+        "preferredGame": "Preferred game",
+        "mostPlayedGame": "Most played game"
+    },
+
+    "otherSentences": {
+        "selectGame": "Please select a game.",
+        "specifyGamePath": "Please specify the path where the game is installed.",
+        "gameFileNotFound": "The valid game file was not found at the specified path.",
+        "noMagPass": "There is no MagPass for this game.",
+
+        "deleteMagPass": "Your MagPass will be permanently deleted. Once deleted, it cannot be recovered.",
+        "backupMagPass": "You can back up your MagPass to cloud storage services like Dropbox, OneDrive, Google Drive, and iCloud to prevent data loss. An internet connection is required.",
+        "uploadMagPass": "Upload your current MagPass to cloud storage.",
+        "downloadMagPass": "Download your MagPass from cloud storage. After downloading, your current MagPass will be replaced.",
+        "syncMagPass": "After uploading a MagPass to cloud storage, it will be continuously updated whenever changes are made. When playing games on other devices, you can load the synchronized MagPass without having to manually transfer files.",
+
+        "splitMagPass": "If there are too many game entries in your MagPass, you can split it into multiple files to save storage space. You can merge them later if needed.",
+        "whichMagPassToSplit": "Which MagPass would you like to split?",
+        "splitExplanation": "The split MagPass will be recorded as a copy of the original in the information. There will be no other impact.",
+        "totalSplits": "Total splits (excluding the original)",
+
+        "mergeMagPass": "If you want to manage save data from different games in the same MagPass, you can merge multiple MagPass files into one. You can split them again later if needed.",
+        "whichMagPassToMerge": "Which MagPass would you like to merge into?"
+    },
+
+    "user": {
+        "nameCharacters": "Characters allowed in names: Latin (including diacritics), Cyrillic, Korean, Kana, and allowed special characters (view list)",
+        "privacyNotice": "Caution! Please be careful when entering personal information. MagPass is a local file that must be managed directly by the user and does not guarantee a high level of security."
+    },
+
+    "settings": {
+        "interface": "Interface",
+        "colorMode": "Color mode",
+        "dark": "Dark",
+        "light": "Light",
+        "deviceColor": "Device color",
+        "otherColors": "Other color settings",
+
+        "soundEffects": "Sound effects",
+        "backgroundMusic": "Background music",
+        "onByDefault": "On by default",
+        "offByDefault": "Off by default",
+        "rememberOption": "Remember whether it's on or off",
+        "dontChangeBackgroundMusic": "Don't change the background music when the game is active",
+
+        "language": "Language",
+        "translationContribution": "User translation contributions are welcome at https://junesaturn.io/magpass/helptranslate.",
+
+        "openSourceLicenses": "Open Source Licenses",
+        "credits": "Credits",
+        "about": "App info",
+        "aboutForMac": "About This MagPass Hub"
+    },
+
+    "os": {
+        "windows": "Windows", 
+        "macos": "macOS",
+        "linux": "Linux",
+        "android": "Android",
+        "ios": "iOS",
+
+        "pc": "PC",
+        "mobile": "Mobile",
+        "console": "Console"
+    },
+
+    "dateFormats": {
+        "ymd": "Year-Month-Day",
+        "dmy": "Day-Month-Year",
+        "mdy": "Month-Day-Year",
+        "day": "Show day of week"
+    }
+
+}
