@@ -67,6 +67,11 @@ public static class MagPort
 
 
 
+    /// <summary>
+    /// Duplicate MagPass file
+    /// </summary>
+    /// <param name="originalFilePath"></param>
+    /// <param name="duplicateFilePath"></param>
     public static void DuplicateMagPass(string originalFilePath, string duplicateFilePath)
     {
         // Load the original MagPass file
@@ -79,7 +84,7 @@ public static class MagPort
 
 
     /// <summary>
-    /// Change the name of the MagPass.
+    /// Change the name of MagPass
     /// </summary>
     /// <param name="filePath"></param>
     /// <param name="newName"></param>
@@ -94,7 +99,7 @@ public static class MagPort
 
 
     /// <summary>
-    /// Change the avatar of the MagPass.
+    /// Change the avatar of MagPass
     /// </summary>
     /// <param name="filePath"></param>
     /// <param name="newAvatar"></param>
@@ -319,23 +324,5 @@ public static class MagPort
         }
 
         return ~crc;
-    }
-}
-
-
-
-// Interpol class to provide error messages
-public static class Interpol
-{
-    // Fatal error message
-    public static string RedNotice()
-    {
-        return "\u001b[31m[!] RED NOTICE from INTERPOL: \u001b[0m";
-    }
-
-    // Informational message
-    public static string BlueNotice()
-    {
-        return "\u001b[34m[i] BLUE NOTICE from INTERPOL: \u001b[0m";
     }
 }
