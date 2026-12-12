@@ -192,7 +192,7 @@ public static class MagPort
         dataIdx = 12;
 
         // Check the flags; 0 is the only supported flag in this release
-        for(int i=0; i < 4; i++) {
+        for (int i=0; i < 4; i++) {
             if (data[dataIdx + i] != 0x00)
             {
                 Console.WriteLine($"{Interpol.BlueNotice()} Unsupported flag detected.");
@@ -273,7 +273,27 @@ public static class MagPort
 
     public static JObject ParseManifest(string text)
     {
-        return JObject.Parse(text);
+        JObject j;
+
+        // Parse the manifest text into a JSON object.
+        try
+        {
+            j = JObject.Parse(text);
+        }
+        catch(JsonReaderException e)
+        {
+            throw new ArgumentException($"{Interpol.RedNotice()} JSON Reader Exception ({e.Message})");
+        }
+
+        string[] requiredKeys = { "pass", "profile", "games" };
+        foreach (string key in requiredKeys)
+        {
+            if (j[key] == null)
+            {
+                throw new ArgumentException($"{Interpol.RedNotice()} Missing required key: {key}");
+            }
+        }
+        return j;
     } 
 
 
@@ -282,11 +302,11 @@ public static class MagPort
     {
         uint crc = 0xFFFFFFFF;
 
-        for(int i = start; i < start + length; i++)
+        for (int i = start; i < start + length; i++)
         {
             crc ^= data[i];
 
-            for(int bit = 0; bit < 8; bit++)
+            for (int bit = 0; bit < 8; bit++)
             {
                 if ((crc & 1) == 1) crc = (crc >> 1) ^ 0xEDB88320; // Shift and XOR
                 else crc >>= 1; // Shift only
