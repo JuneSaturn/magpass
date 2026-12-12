@@ -1,3 +1,5 @@
 # MagPass Hub
 
-A game file manager for offline-first gamers
+A desktop app for managing `.magpass` files, built with Slint and Rust.
+
+> This project is on hold. See the [main README](../README.md) for an overview of MagPass.
