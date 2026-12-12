@@ -3,6 +3,8 @@ using System.IO;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
+
+
 // MagPass class to represent the MagPass file structure
 class MagPass
 {
@@ -27,6 +29,8 @@ class MagPass
         this.version = version;
     }
 }
+
+
 
 // MagPort class to handle MagPass file operations
 public static class MagPort
@@ -248,6 +252,7 @@ public static class MagPort
     }
 
 
+
     public static string ReadManifest(byte[] data, Header h)
     {
         uint crcResult;
@@ -268,7 +273,7 @@ public static class MagPort
 
     public static JObject ParseManifest(string text)
     {
-        
+        return JObject.Parse(text);
     } 
 
 
@@ -289,5 +294,23 @@ public static class MagPort
         }
 
         return ~crc;
+    }
+}
+
+
+
+// Interpol class to provide error messages
+public static class Interpol
+{
+    // Fatal error message
+    public static string RedNotice()
+    {
+        return "\u001b[31m[!] RED NOTICE from INTERPOL: \u001b[0m";
+    }
+
+    // Informational message
+    public static string BlueNotice()
+    {
+        return "\u001b[34m[i] BLUE NOTICE from INTERPOL: \u001b[0m";
     }
 }
