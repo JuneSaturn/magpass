@@ -35,13 +35,16 @@ class MagPass
 // MagPort class to handle MagPass file operations
 public static class MagPort
 {
+    /*
     public static void IssueNewMagPass(string filePath, string name, string avatar, string version)
     {
         MagPass newMagPass = new MagPass(filePath, name, avatar, version);
     }
+    */
 
 
 
+    /*
     public static void LoadMagPass(string filePath)
     {
         // Load the MagPass file into a byte array
@@ -51,14 +54,16 @@ public static class MagPort
         Console.WriteLine($"MagPass Name: {header.Name}");
         Console.WriteLine($"MagPass Version: {header.Version}");
     }
+    */
 
 
-
+    /*
     public static void SaveMagPass(string filePath, MagPass magPass)
     {
         byte[] data = new byte[MagPass.Length];
         System.IO.File.WriteAllBytes(filePath, data);
     }
+    */
 
 
 
