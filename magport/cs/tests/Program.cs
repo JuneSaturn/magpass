@@ -1,1 +1,2 @@
-﻿Console.WriteLine("Hello, World!");
+﻿JObject m = MagPort.ParseManifest(text);
+Console.WriteLine(m["pass"]["passId"]);

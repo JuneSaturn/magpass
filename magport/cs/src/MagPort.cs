@@ -254,6 +254,70 @@ public static class MagPort
 
 
 
+    /// <summary>
+    /// Read offset, size, and crc32 from entry to load actual data
+    /// </summary>
+    /// <param name="data"></param>
+    /// <param name="h"></param>
+    /// <param name="entry"></param>
+    public static byte[] ReadEntryData(byte[] data, Header h, JObject entry)
+    {
+        //------------------------------------------------------------------------------------
+        // 1.
+        // Get values from JObject entry
+        //------------------------------------------------------------------------------------
+
+        long offset = (long)entry["offset"];
+        int size = (int)entry["size"];
+        string crcToCompare = (string)entry["crc32"];
+
+        long start = 32 + h.manifestLength + offset;
+
+
+
+        //------------------------------------------------------------------------------------
+        // 2.
+        // Check if the size of the entry overflows
+        //------------------------------------------------------------------------------------
+
+        if ((start + (long)size) > data.Length)
+        {
+            throw new ArgumentException($"{Interpol.RedNotice()} Entry data goes past the end of the file.");
+        }
+
+
+
+        //------------------------------------------------------------------------------------
+        // 3.
+        // Copy data to the byte array result
+        //------------------------------------------------------------------------------------
+
+        byte[] result = new byte[size];
+        for (long i = 0; i < size; i++)
+        {
+            result[i] = data[start + i];
+        }
+
+
+
+        //------------------------------------------------------------------------------------
+        // 4.
+        // Calculate CRC32 and Verify it's valid
+        //------------------------------------------------------------------------------------
+
+        uint crc32 = CalculateCRC32(data, (int)start, (int)(size));
+        if (crc32.ToString("X8") != crcToCompare)
+        {
+            throw new ArgumentException($"{Interpol.RedNotice()} Invalid CRC32 result.");
+        }
+
+
+        // Return result array
+        return result;
+    }
+
+
+
     public static JObject ParseManifest(string text)
     {
         JObject j;
