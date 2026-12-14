@@ -1,6 +1,6 @@
-# MagPass
 ![MagPass Banner](./.github/promo-banner01.png)
 
+# MagPass
 > Work in progress: the spec keeps changing.
 
 **MagPass** is an open standard and file format (`.magpass`) that keeps your save data from multiple games, locally, in a single profile file.
@@ -15,6 +15,3 @@
 
 ## Documentation
 Visit the [Wiki](https://github.com/JuneSaturn/magpass/wiki) for details.
-
-## License
-[MIT](LICENSE)
