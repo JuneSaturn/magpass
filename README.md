@@ -1,4 +1,5 @@
 # MagPass
+![MagPass Banner](./.github/promo-banner01.png)
 
 > Work in progress: the spec keeps changing.
 
