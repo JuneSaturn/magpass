@@ -1,3 +1,18 @@
+/*--------------------------------------------------------------------------------------------
+
+                        \ | /
+    —————————————————     ⩛  —
+        ————————————— ———————  —
+            —————————      ||
+    
+    MAGPORT LIBRARY: UNICORN (English comments)
+    Interpol.cs
+
+    MagPass v0.1
+    by June Sugg
+
+--------------------------------------------------------------------------------------------*/
+
 // Interpol class to provide error messages
 public static class Interpol
 {

@@ -1,3 +1,18 @@
+/*--------------------------------------------------------------------------------------------
+
+                        \ | /
+    —————————————————     ⩛  —
+        ————————————— ———————  —
+            —————————      ||
+    
+    MAGPORT LIBRARY: UNICORN (English comments)
+    MagPass.cs
+
+    MagPass v0.1
+    by June Sugg
+
+--------------------------------------------------------------------------------------------*/
+
 // MagPass class to represent the MagPass file structure
 public class MagPass
 {
@@ -14,6 +29,7 @@ public class MagPass
         
     }
 
+    // Constructor
     MagPass(string filePath, string name, string avatar, string version)
     {
         this.filePath = filePath;
