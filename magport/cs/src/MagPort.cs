@@ -1,23 +1,44 @@
+/*--------------------------------------------------------------------------------------------
+
+                        \ | /
+    —————————————————     ⩛  —
+        ————————————— ———————  —
+            —————————      ||
+    
+    MAGPORT LIBRARY: UNICORN (English comments)
+    MagPort.cs
+
+    MagPass v0.1
+    by June Sugg
+
+--------------------------------------------------------------------------------------------*/
+
 using System;
 using System.IO;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-
+//--------------------------------------------------------------------------------------------
 
 // MagPort class to handle MagPass file operations
 public static class MagPort
 {
     /*
+    /// <summary>
+    /// Issue a new MagPass file
+    /// </summary>
     public static void IssueNewMagPass(string filePath, string name, string avatar, string version)
     {
         MagPass newMagPass = new MagPass(filePath, name, avatar, version);
     }
     */
 
-
+    //----------------------------------------------------------------------------------------
 
     /*
+    /// <summary>
+    /// Load a local MagPass file and get it ready to read
+    /// </summary>
     public static void LoadMagPass(string filePath)
     {
         // Load the MagPass file into a byte array
@@ -29,6 +50,7 @@ public static class MagPort
     }
     */
 
+    //----------------------------------------------------------------------------------------
 
     /*
     public static void SaveMagPass(string filePath, MagPass magPass)
@@ -38,10 +60,10 @@ public static class MagPort
     }
     */
 
-
+    //----------------------------------------------------------------------------------------
 
     /// <summary>
-    /// Duplicate MagPass file
+    /// Duplicate a MagPass file
     /// </summary>
     /// <param name="originalFilePath"></param>
     /// <param name="duplicateFilePath"></param>
@@ -54,10 +76,10 @@ public static class MagPort
         System.IO.File.WriteAllBytes(duplicateFilePath, data);
     }
 
-
+    //----------------------------------------------------------------------------------------
 
     /// <summary>
-    /// Change the name of MagPass
+    /// Change the name of a MagPass
     /// </summary>
     /// <param name="filePath"></param>
     /// <param name="newName"></param>
@@ -69,13 +91,13 @@ public static class MagPort
         System.IO.File.WriteAllBytes(filePath, data);
     }
 
-
+    //----------------------------------------------------------------------------------------
 
     /// <summary>
-    /// Change the avatar of MagPass
+    /// Change the avatar of a MagPass
     /// </summary>
-    /// <param name="filePath"></param>
-    /// <param name="newAvatar"></param>
+    /// <param name="filePath">Path to the MagPass file</param>
+    /// <param name="newAvatar">Image file to replace</param>
     public static void ChangeAvatar(string filePath, string newAvatar)
     {
         // Load the MagPass file into a byte array
@@ -85,10 +107,10 @@ public static class MagPort
         System.IO.File.WriteAllBytes(filePath, data);
     }
 
-
+    //----------------------------------------------------------------------------------------
 
     /// <summary>
-    /// Read and verify if MagPass has a valid header 
+    /// Read the header and check that it is valid
     /// </summary>
     /// <param name="data">MagPass Data</param>
     public static Header ReadHeader(byte[] data)
@@ -101,17 +123,14 @@ public static class MagPort
         }
 
 
-
         //------------------------------------------------------------------------------------
-        // 1.
         // Check the magic number in the header
         //------------------------------------------------------------------------------------
-
         // The magic number is "MAGPASS" followed by 0x1A
         byte[] magicNumber = new byte[] { 0x4D, 0x41, 0x47, 0x50, 0x41, 0x53, 0x53 };
         byte expectedTerminator = 0x1A;
 
-        // Step 1: "MAGPASS" in ASCII
+        // "MAGPASS" in ASCII
         for (int i = 0; i < magicNumber.Length; i++)
         {
             if (data[dataIdx + i] != magicNumber[i])
@@ -120,26 +139,23 @@ public static class MagPort
             }
         }
 
-        // Step 2: "1A" in ASCII
+        // 0x1A terminator
         if (data[dataIdx + 7] != expectedTerminator) 
         {
             throw new ArgumentException($"{Interpol.RedNotice()} Invalid header terminator.");
         }
 
-        // Extra Step: Print the message
+        // Debug output
         Console.WriteLine($"Signature detected");
 
 
-
         //------------------------------------------------------------------------------------
-        // 2.
         // Check the version number in the header
         //------------------------------------------------------------------------------------
-
-        // Move the data index to the next byte
+        // Move to byte 8
         dataIdx = 8;
 
-        // Step 1: Check the major version number; 0 is the only supported version in this release
+        // Check the major version number; 0 is the only supported version in this release
         ushort majorVer = (ushort)(data[dataIdx] | data[dataIdx + 1] << 8);
         const ushort SupportedMajorVer = 0;
         if (majorVer > SupportedMajorVer)
@@ -147,31 +163,18 @@ public static class MagPort
             throw new ArgumentException($"{Interpol.RedNotice()} Unsupported MagPass version detected.");
         }
 
-        // Step 2: Check the minor version number -> Skip for now, as we only support 1.1 in this release
+        // Any minor version is accepted
         ushort minorVer = (ushort)(data[dataIdx + 2] | data[dataIdx + 3] << 8);
-        /*
-        if (data[dataIdx + 2] != 0x01)
-        {
-            throw new ArgumentException($"{Interpol.RedNotice()} Unsupported MagPass version detected.");
-        }
-        if (data[dataIdx + 3] != 0x01)
-        {
-            throw new ArgumentException($"{Interpol.RedNotice()} Unsupported MagPass version detected.");
-        }
-        */
 
-        // Extra Step: Print the detected version number
+        // Debug output
         string version = $"{majorVer}.{minorVer}"; 
         Console.WriteLine($"This MagPass version detected: {version}");
 
 
-
         //------------------------------------------------------------------------------------
-        // 3.
         // Check the flags in the header; 0 is default in this version
         //------------------------------------------------------------------------------------
-
-        // Move the data index to the next byte
+        // Move to byte 12
         dataIdx = 12;
 
         // Check the flags; 0 is the only supported flag in this release
@@ -183,13 +186,10 @@ public static class MagPort
         }
 
 
-
         //------------------------------------------------------------------------------------
-        // 4.
         // Check the length of the manifest in the header
         //------------------------------------------------------------------------------------
-
-        // Move the data index to the next byte
+        // Move to byte 16
         dataIdx = 16;
 
         // Check the length of the manifest
@@ -202,25 +202,19 @@ public static class MagPort
         }
 
 
-
         //------------------------------------------------------------------------------------
-        // 5.
         // Check the CRC32 checksum in the header
         //------------------------------------------------------------------------------------
-
-        // Move the data index to the next byte
+        // Move to byte 20
         dataIdx = 20;
 
         uint crc32 = (uint)(data[dataIdx] | data[dataIdx + 1] << 8 | data[dataIdx + 2] << 16 | data[dataIdx + 3] << 24);
 
 
-
         //------------------------------------------------------------------------------------
-        // 6.
         // Check the reserved area in the header
         //------------------------------------------------------------------------------------
-
-        // Move the data index to the next byte
+        // Move to byte 24
         dataIdx = 24;
 
         for (int i = 0; i < 8; i++)
@@ -231,67 +225,146 @@ public static class MagPort
             }
         }
 
+
         return new Header(version, manifestLength, crc32);
     }
 
+    //----------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Write the header of MagPass
+    /// </summary>
+    public static byte[] WriteHeader(uint manifestLength, uint crc32)
+    {
+        byte[] header = new byte[32];
 
 
+        //------------------------------------------------------------------------------------
+        // Write the magic number
+        //------------------------------------------------------------------------------------
+        // The magic number is "MAGPASS" followed by 0x1A (terminator)
+        byte[] magicNumber = new byte[] { 0x4D, 0x41, 0x47, 0x50, 0x41, 0x53, 0x53 };
+        byte terminator = 0x1A;
+
+        // "MAGPASS" and "1A" to header
+        for (int i = 0; i < magicNumber.Length; i++)
+        {
+            header[i] = magicNumber[i];
+        }
+        header[7] = terminator;
+
+    
+        //------------------------------------------------------------------------------------
+        // Write the version
+        //------------------------------------------------------------------------------------
+        // Major
+        header[8] = 0x00;
+        header[9] = 0x00;
+
+        // Minor
+        header[10] = 0x01;
+        header[11] = 0x00;
+
+
+        //------------------------------------------------------------------------------------
+        // Write the flags
+        //------------------------------------------------------------------------------------
+        // Nothing to write: flags are all 0 in v0.1 (already zeroed by new byte[32])
+
+
+        //------------------------------------------------------------------------------------
+        // Write the length of the manifest
+        //------------------------------------------------------------------------------------
+        header[16] = (byte)(manifestLength & 0xFF); // Keep only the rightmost (lowest) byte
+        for(int i = 0; i < 3; i++)
+        {
+            // Shift the next byte down and store it
+            header[17+i] = (byte)((manifestLength >> 8 * (i+1)));
+        }
+
+        //------------------------------------------------------------------------------------
+        // Write CRC-32
+        //------------------------------------------------------------------------------------
+        header[20] = (byte)(crc32 & 0xFF); // Keep only the rightmost (lowest) byte
+        for(int i = 0; i < 3; i++)
+        {
+            // Shift the next byte down and store it
+            header[21+i] = (byte)((crc32 >> 8 * (i+1)));
+        }
+
+        //------------------------------------------------------------------------------------
+        // Write the reserved space
+        //------------------------------------------------------------------------------------
+        // Reserved bytes must be 0 (already zeroed by new byte[32])
+
+
+        return header;
+    }
+
+    //----------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Check the manifest CRC-32 and decode it as a UTF-8 string
+    /// </summary>
     public static string ReadManifest(byte[] data, Header h)
     {
         uint crcResult;
         crcResult = CalculateCRC32(data, 32, (int)h.manifestLength);
 
-        // Check if crcResult equals to crc32Checksum from Header
+        // Check if crcResult equals crc32Checksum from the header
         if (crcResult == h.crc32Checksum)
         {
             return System.Text.Encoding.UTF8.GetString(data, 32, (int)h.manifestLength);
         }
         else
         {
-            throw new ArgumentException($"{Interpol.RedNotice()} Invalid CRC-32.");
+            throw new ArgumentException($"{Interpol.RedNotice()} Manifest CRC-32 does not match the header.");
         }
     }
 
-
+    //----------------------------------------------------------------------------------------
 
     /// <summary>
     /// Read offset, size, and crc32 from entry to load actual data
     /// </summary>
-    /// <param name="data"></param>
-    /// <param name="h"></param>
-    /// <param name="entry"></param>
+    /// <param name="data">Entire .magpass file bytes</param>
+    /// <param name="h">Header object from ReadHeader</param>
+    /// <param name="entry">A single entry object from the manifest</param>
     public static byte[] ReadEntryData(byte[] data, Header h, JObject entry)
     {
         //------------------------------------------------------------------------------------
-        // 1.
         // Get values from JObject entry
         //------------------------------------------------------------------------------------
+        long offset;
+        int size;
+        string crcToCompare;
 
-        long offset = (long)entry["offset"];
-        int size = (int)entry["size"];
-        string crcToCompare = (string)entry["crc32"];
+        if (entry["offset"] != null && entry["size"] != null && entry["crc32"] != null)
+        {
+            offset = (long)entry["offset"]!;
+            size = (int)entry["size"]!;
+            crcToCompare = (string)entry["crc32"]!;
+        }
+        else
+        {
+            throw new ArgumentException($"{Interpol.RedNotice()} Entry is missing offset, size, or crc32.");
+        }
 
         long start = 32 + h.manifestLength + offset;
 
 
-
         //------------------------------------------------------------------------------------
-        // 2.
-        // Check if the size of the entry overflows
+        // Make sure the entry stays inside the file
         //------------------------------------------------------------------------------------
-
         if ((start + (long)size) > data.Length)
         {
             throw new ArgumentException($"{Interpol.RedNotice()} Entry data goes past the end of the file.");
         }
 
 
-
         //------------------------------------------------------------------------------------
-        // 3.
         // Copy data to the byte array result
         //------------------------------------------------------------------------------------
-
         byte[] result = new byte[size];
         for (long i = 0; i < size; i++)
         {
@@ -299,12 +372,9 @@ public static class MagPort
         }
 
 
-
         //------------------------------------------------------------------------------------
-        // 4.
-        // Calculate CRC32 and Verify it's valid
+        // Calculate CRC32 and verify it
         //------------------------------------------------------------------------------------
-
         uint crc32 = CalculateCRC32(data, (int)start, (int)(size));
         if (crc32.ToString("X8") != crcToCompare)
         {
@@ -312,12 +382,14 @@ public static class MagPort
         }
 
 
-        // Return result array
         return result;
     }
 
+    //----------------------------------------------------------------------------------------
 
-
+    /// <summary>
+    /// Parse the manifest JSON and check the required keys
+    /// </summary>
     public static JObject ParseManifest(string text)
     {
         JObject j;
@@ -340,11 +412,16 @@ public static class MagPort
                 throw new ArgumentException($"{Interpol.RedNotice()} Missing required key: {key}");
             }
         }
+
+
         return j;
     } 
 
+    //----------------------------------------------------------------------------------------
 
-
+    /// <summary>
+    /// Calculate the CRC-32 (IEEE, same as zlib) of data[start .. start + length)
+    /// </summary>
     public static uint CalculateCRC32(byte[] data, int start, int length)
     {
         uint crc = 0xFFFFFFFF;
@@ -359,6 +436,7 @@ public static class MagPort
                 else crc >>= 1; // Shift only
             }
         }
+
 
         return ~crc;
     }
