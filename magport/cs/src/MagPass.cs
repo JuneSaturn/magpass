@@ -11,6 +11,8 @@
     MagPass v0.1
     by June Sugg
 
+    Last updated on December 17, 2026
+
 --------------------------------------------------------------------------------------------*/
 
 // MagPass class to represent the MagPass file structure
@@ -20,6 +22,7 @@ public class MagPass
     string name;
     string avatar;
     string version;
+    public uint length;
 
     struct PrivacyInfo
     {
