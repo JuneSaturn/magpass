@@ -15,6 +15,8 @@
 
 using System;
 using System.IO;
+using System.Net.Http.Headers;
+using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -232,87 +234,15 @@ public static class MagPort
     //----------------------------------------------------------------------------------------
 
     /// <summary>
-    /// Write the header of MagPass
-    /// </summary>
-    public static byte[] WriteHeader(uint manifestLength, uint crc32)
-    {
-        byte[] header = new byte[32];
-
-
-        //------------------------------------------------------------------------------------
-        // Write the magic number
-        //------------------------------------------------------------------------------------
-        // The magic number is "MAGPASS" followed by 0x1A (terminator)
-        byte[] magicNumber = new byte[] { 0x4D, 0x41, 0x47, 0x50, 0x41, 0x53, 0x53 };
-        byte terminator = 0x1A;
-
-        // "MAGPASS" and "1A" to header
-        for (int i = 0; i < magicNumber.Length; i++)
-        {
-            header[i] = magicNumber[i];
-        }
-        header[7] = terminator;
-
-    
-        //------------------------------------------------------------------------------------
-        // Write the version
-        //------------------------------------------------------------------------------------
-        // Major
-        header[8] = 0x00;
-        header[9] = 0x00;
-
-        // Minor
-        header[10] = 0x01;
-        header[11] = 0x00;
-
-
-        //------------------------------------------------------------------------------------
-        // Write the flags
-        //------------------------------------------------------------------------------------
-        // Nothing to write: flags are all 0 in v0.1 (already zeroed by new byte[32])
-
-
-        //------------------------------------------------------------------------------------
-        // Write the length of the manifest
-        //------------------------------------------------------------------------------------
-        header[16] = (byte)(manifestLength & 0xFF); // Keep only the rightmost (lowest) byte
-        for(int i = 0; i < 3; i++)
-        {
-            // Shift the next byte down and store it
-            header[17+i] = (byte)((manifestLength >> 8 * (i+1)));
-        }
-
-        //------------------------------------------------------------------------------------
-        // Write CRC-32
-        //------------------------------------------------------------------------------------
-        header[20] = (byte)(crc32 & 0xFF); // Keep only the rightmost (lowest) byte
-        for(int i = 0; i < 3; i++)
-        {
-            // Shift the next byte down and store it
-            header[21+i] = (byte)((crc32 >> 8 * (i+1)));
-        }
-
-        //------------------------------------------------------------------------------------
-        // Write the reserved space
-        //------------------------------------------------------------------------------------
-        // Reserved bytes must be 0 (already zeroed by new byte[32])
-
-
-        return header;
-    }
-
-    //----------------------------------------------------------------------------------------
-
-    /// <summary>
     /// Check the manifest CRC-32 and decode it as a UTF-8 string
     /// </summary>
     public static string ReadManifest(byte[] data, Header h)
     {
-        uint crcResult;
-        crcResult = CalculateCRC32(data, 32, (int)h.manifestLength);
+        uint crc32;
+        crc32 = CalculateCRC32(data, 32, (int)h.manifestLength);
 
-        // Check if crcResult equals crc32Checksum from the header
-        if (crcResult == h.crc32Checksum)
+        // Check if crc32 equals crc32Checksum from the header
+        if (crc32 == h.crc32Checksum)
         {
             return System.Text.Encoding.UTF8.GetString(data, 32, (int)h.manifestLength);
         }
@@ -388,6 +318,58 @@ public static class MagPort
     //----------------------------------------------------------------------------------------
 
     /// <summary>
+    /// Pack an entire .magpass file, which consists chronogically of header, manifest and data section.
+    /// Compute the manifest length and CRC-32 and write them into the header.
+    /// </summary>
+    /// <param name="manifest">Manifest to write</param>
+    /// <param name="dataSection">Entry data</param>
+    /// <returns>Entire .magpass file bytes</returns>
+    public static byte[] Pack(JObject manifest, byte[] dataSection)
+    {
+        //------------------------------------------------------------------------------------
+        // Convert JObject manifest into a byte array
+        //------------------------------------------------------------------------------------
+        // 1. Object -> String | 2. String -> Bytes
+        string manifestStr = manifest.ToString(Formatting.Indented);
+        byte[] manifestBytes = Encoding.UTF8.GetBytes(manifestStr);
+
+
+        //------------------------------------------------------------------------------------
+        // Calculate the CRC-32 of data
+        //------------------------------------------------------------------------------------
+        uint manifestLength = (uint)manifestBytes.Length;
+        uint crc32 = CalculateCRC32(manifestBytes, 0, (int)manifestLength);
+
+
+        //------------------------------------------------------------------------------------
+        // Create the header
+        //------------------------------------------------------------------------------------
+        byte[] header = WriteHeader(manifestLength, crc32);
+
+        
+        //------------------------------------------------------------------------------------
+        // Initiate the necessary variables
+        //------------------------------------------------------------------------------------
+        byte[] pack = new byte[header.Length + manifestBytes.Length + dataSection.Length];
+
+        int manifestStart = header.Length;
+        int dataStart = header.Length + manifestBytes.Length;
+
+    
+        //------------------------------------------------------------------------------------
+        // Copy to the pack array
+        //------------------------------------------------------------------------------------
+        Array.Copy(header, 0, pack, 0, header.Length);
+        Array.Copy(manifestBytes, 0, pack, manifestStart, manifestBytes.Length);
+        Array.Copy(dataSection, 0, pack, dataStart, dataSection.Length);
+
+
+        return pack;
+    }
+
+    //----------------------------------------------------------------------------------------
+
+    /// <summary>
     /// Parse the manifest JSON and check the required keys
     /// </summary>
     public static JObject ParseManifest(string text)
@@ -420,7 +402,81 @@ public static class MagPort
     //----------------------------------------------------------------------------------------
 
     /// <summary>
-    /// Calculate the CRC-32 (IEEE, same as zlib) of data[start .. start + length)
+    /// Write the header of MagPass
+    /// </summary>
+    public static byte[] WriteHeader(uint manifestLength, uint crc32)
+    {
+        byte[] header = new byte[32];
+
+
+        //------------------------------------------------------------------------------------
+        // Write the magic number
+        //------------------------------------------------------------------------------------
+        // The magic number is "MAGPASS" followed by 0x1A (terminator)
+        byte[] magicNumber = new byte[] { 0x4D, 0x41, 0x47, 0x50, 0x41, 0x53, 0x53 };
+        byte terminator = 0x1A;
+
+        // "MAGPASS" and "1A" to header
+        for (int i = 0; i < magicNumber.Length; i++)
+        {
+            header[i] = magicNumber[i];
+        }
+        header[7] = terminator;
+
+    
+        //------------------------------------------------------------------------------------
+        // Write the version
+        //------------------------------------------------------------------------------------
+        // Major
+        header[8] = 0x00;
+        header[9] = 0x00;
+
+        // Minor
+        header[10] = 0x01;
+        header[11] = 0x00;
+
+
+        //------------------------------------------------------------------------------------
+        // Write the flags
+        //------------------------------------------------------------------------------------
+        // Nothing to write: flags are all 0 in v0.1 (already zeroed by new byte[32])
+
+
+        //------------------------------------------------------------------------------------
+        // Write the length of the manifest
+        //------------------------------------------------------------------------------------
+        header[16] = (byte)(manifestLength & 0xFF); // Keep only the rightmost (lowest) byte
+        for(int i = 0; i < 3; i++)
+        {
+            // Shift the next byte down and store it
+            header[17+i] = (byte)((manifestLength >> 8 * (i+1)));
+        }
+
+
+        //------------------------------------------------------------------------------------
+        // Write CRC-32
+        //------------------------------------------------------------------------------------
+        header[20] = (byte)(crc32 & 0xFF); // Keep only the rightmost (lowest) byte
+        for(int i = 0; i < 3; i++)
+        {
+            // Shift the next byte down and store it
+            header[21+i] = (byte)((crc32 >> 8 * (i+1)));
+        }
+
+
+        //------------------------------------------------------------------------------------
+        // Write the reserved space
+        //------------------------------------------------------------------------------------
+        // Reserved bytes must be 0 (already zeroed by new byte[32])
+
+
+        return header;
+    }
+
+    //----------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Calculate the CRC-32 (IEEE, same as zlib) of data[start .. start + length]
     /// </summary>
     public static uint CalculateCRC32(byte[] data, int start, int length)
     {
