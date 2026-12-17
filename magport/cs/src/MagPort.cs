@@ -11,11 +11,12 @@
     MagPass v0.1
     by June Sugg
 
+    Last updated on December 17, 2026
+
 --------------------------------------------------------------------------------------------*/
 
 using System;
 using System.IO;
-using System.Net.Http.Headers;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -38,27 +39,13 @@ public static class MagPort
     //----------------------------------------------------------------------------------------
 
     /*
-    /// <summary>
-    /// Load a local MagPass file and get it ready to read
-    /// </summary>
-    public static void LoadMagPass(string filePath)
-    {
-        // Load the MagPass file into a byte array
-        byte[] data = System.IO.File.ReadAllBytes(filePath);
 
-        // Print the header information
-        Console.WriteLine($"MagPass Name: {header.Name}");
-        Console.WriteLine($"MagPass Version: {header.Version}");
-    }
     */
 
     //----------------------------------------------------------------------------------------
 
     /*
-    public static void SaveMagPass(string filePath, MagPass magPass)
-    {
-        byte[] data = new byte[MagPass.Length];
-        System.IO.File.WriteAllBytes(filePath, data);
+    public static void SaveMagPass(
     }
     */
 
@@ -72,41 +59,10 @@ public static class MagPort
     public static void DuplicateMagPass(string originalFilePath, string duplicateFilePath)
     {
         // Load the original MagPass file
-        byte[] data = System.IO.File.ReadAllBytes(originalFilePath);
+        byte[] data = File.ReadAllBytes(originalFilePath);
 
         // Save the duplicate MagPass file
-        System.IO.File.WriteAllBytes(duplicateFilePath, data);
-    }
-
-    //----------------------------------------------------------------------------------------
-
-    /// <summary>
-    /// Change the name of a MagPass
-    /// </summary>
-    /// <param name="filePath"></param>
-    /// <param name="newName"></param>
-    public static void ChangeName(string filePath, string newName)
-    {
-        byte[] data = System.IO.File.ReadAllBytes(filePath);
-
-        // Save the updated MagPass file
-        System.IO.File.WriteAllBytes(filePath, data);
-    }
-
-    //----------------------------------------------------------------------------------------
-
-    /// <summary>
-    /// Change the avatar of a MagPass
-    /// </summary>
-    /// <param name="filePath">Path to the MagPass file</param>
-    /// <param name="newAvatar">Image file to replace</param>
-    public static void ChangeAvatar(string filePath, string newAvatar)
-    {
-        // Load the MagPass file into a byte array
-        byte[] data = System.IO.File.ReadAllBytes(filePath);
-
-        // Save the updated MagPass file
-        System.IO.File.WriteAllBytes(filePath, data);
+        File.WriteAllBytes(duplicateFilePath, data);
     }
 
     //----------------------------------------------------------------------------------------
@@ -244,13 +200,45 @@ public static class MagPort
         // Check if crc32 equals crc32Checksum from the header
         if (crc32 == h.crc32Checksum)
         {
-            return System.Text.Encoding.UTF8.GetString(data, 32, (int)h.manifestLength);
+            return Encoding.UTF8.GetString(data, 32, (int)h.manifestLength);
         }
         else
         {
             throw new ArgumentException($"{Interpol.RedNotice()} Manifest CRC-32 does not match the header.");
         }
     }
+
+    //----------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Parse the manifest JSON and check the required keys
+    /// </summary>
+    public static JObject ParseManifest(string text)
+    {
+        JObject j;
+
+        // Parse the manifest text into a JSON object.
+        try
+        {
+            j = JObject.Parse(text);
+        }
+        catch(JsonReaderException e)
+        {
+            throw new ArgumentException($"{Interpol.RedNotice()} JSON Reader Exception ({e.Message})");
+        }
+
+        string[] requiredKeys = { "pass", "profile", "games" };
+        foreach (string key in requiredKeys)
+        {
+            if (j[key] == null)
+            {
+                throw new ArgumentException($"{Interpol.RedNotice()} Missing required key: {key}");
+            }
+        }
+
+
+        return j;
+    } 
 
     //----------------------------------------------------------------------------------------
 
@@ -370,38 +358,6 @@ public static class MagPort
     //----------------------------------------------------------------------------------------
 
     /// <summary>
-    /// Parse the manifest JSON and check the required keys
-    /// </summary>
-    public static JObject ParseManifest(string text)
-    {
-        JObject j;
-
-        // Parse the manifest text into a JSON object.
-        try
-        {
-            j = JObject.Parse(text);
-        }
-        catch(JsonReaderException e)
-        {
-            throw new ArgumentException($"{Interpol.RedNotice()} JSON Reader Exception ({e.Message})");
-        }
-
-        string[] requiredKeys = { "pass", "profile", "games" };
-        foreach (string key in requiredKeys)
-        {
-            if (j[key] == null)
-            {
-                throw new ArgumentException($"{Interpol.RedNotice()} Missing required key: {key}");
-            }
-        }
-
-
-        return j;
-    } 
-
-    //----------------------------------------------------------------------------------------
-
-    /// <summary>
     /// Write the header of MagPass
     /// </summary>
     public static byte[] WriteHeader(uint manifestLength, uint crc32)
@@ -476,6 +432,28 @@ public static class MagPort
     //----------------------------------------------------------------------------------------
 
     /// <summary>
+    /// Append entry data to construct a data section
+    /// </summary>
+    public static byte[] AppendEntryData(uint capacity)
+    {
+        // If the capacity is greater than the max value of int, call the interpol
+        if (capacity > int.MaxValue)
+        {
+            throw new ArgumentOutOfRangeException($"{Interpol.RedNotice()} Out of range: {(int)capacity}");
+        }
+
+        // Create a MemoryStream named 'ms' with the specified initial capacity
+        using var ms = new MemoryStream((int)capacity);
+
+
+
+        byte[] dataSection = ms.ToArray();
+        return dataSection;
+    }
+
+    //----------------------------------------------------------------------------------------
+
+    /// <summary>
     /// Calculate the CRC-32 (IEEE, same as zlib) of data[start .. start + length]
     /// </summary>
     public static uint CalculateCRC32(byte[] data, int start, int length)
@@ -496,4 +474,92 @@ public static class MagPort
 
         return ~crc;
     }
+}
+
+
+
+public static class MagPortTuner
+{
+    // Save an entire .magpass file
+    public static void SaveMagPass(string filePath, MagPass magPass)
+    {
+        byte[] data = new byte[magPass.length];
+        File.WriteAllBytes(filePath, data);
+    }
+
+    // Save a single game data
+    public static void SaveGame(byte[] gameName)
+    {
+        
+    }
+
+    /// <summary>
+    /// Load a local MagPass file and get it ready to read
+    /// </summary>
+    public static void LoadMagPass(string filePath)
+    {
+        // Load the MagPass file into a byte array
+        byte[] data = File.ReadAllBytes(filePath);
+    }
+
+    // Load a single game data
+    public static void LoadGame(byte[] gameName)
+    {
+        
+    }
+
+
+    /// <summary>
+    /// Set the display name of a MagPass
+    /// </summary>
+    /// <param name="filePath"></param>
+    /// <param name="newName"></param>
+    public static void SetName(string filePath, string newName)
+    {
+        byte[] data = File.ReadAllBytes(filePath);
+
+        // Save the updated MagPass file
+        File.WriteAllBytes(filePath, data);
+    }
+
+    //----------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Get the display name of a MagPass
+    /// </summary>
+    public static string GetName()
+    {
+        string name = "NAME";
+        return name;
+    }
+
+    //----------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Set the avatar of a MagPass
+    /// </summary>
+    /// <param name="filePath">Path to the MagPass file</param>
+    /// <param name="newAvatar">Image file to replace</param>
+    public static void SetAvatar(string filePath, string newAvatar)
+    {
+        // Load the MagPass file into a byte array
+        byte[] data = File.ReadAllBytes(filePath);
+
+        // Save the updated MagPass file
+        File.WriteAllBytes(filePath, data);
+    }
+
+    //----------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Get the avatar of a MagPass
+    /// </summary>
+    public static string GetAvatar(int mode)
+    {
+        string avatar = "Avatar";
+        return avatar;
+    }
+
+    //----------------------------------------------------------------------------------------
+
 }
