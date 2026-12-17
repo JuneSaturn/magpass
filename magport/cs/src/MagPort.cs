@@ -318,7 +318,7 @@ public static class MagPort
     //----------------------------------------------------------------------------------------
 
     /// <summary>
-    /// Pack an entire .magpass file, which consists chronogically of header, manifest and data section.
+    /// Pack an entire .magpass file, which consists of header, manifest and data section in order.
     /// Compute the manifest length and CRC-32 and write them into the header.
     /// </summary>
     /// <param name="manifest">Manifest to write</param>
