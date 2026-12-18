@@ -11,11 +11,57 @@
     MagPass v0.1
     by June Sugg
 
-    Last updated on December 17, 2026
+    Last updated on December 18, 2026
 
 --------------------------------------------------------------------------------------------*/
 
-// MagPass class to represent the MagPass file structure
+using Newtonsoft.Json;
+
+//--------------------------------------------------------------------------------------------
+
+enum Gender
+{
+    Female, Male, Other, DontSpecify, Custom
+}
+
+enum DateFormat
+{
+    YMD,
+    MDY,
+    DMY
+
+    /*
+    [YMD]
+    STANDARD: 2026-12-18
+    JA_FULL1: 2026年12月18日 金曜日
+    JA_FULL2: 2026/12/18（金）
+    KO_FULL1: 2026년 12월 18일 금요일
+    KO_FULL2: 2026. 12. 18. (금)
+    LT_FULL1: 2026 m. gruodžio 18 d., penktadienis
+    HU_FULL1: 2026. december 18., péntek
+    HU_FULL2: 2026. 12. 18. (péntek)
+    ZHCN_FULL1: 2026年12月18日 星期五
+    
+    [MDY]
+    STANDARD: 12-18-2026
+    EN: Friday, December 18, 2026
+    ES: viernes, diciembre 18 de 2026
+
+    [DMY]
+    STANDARD: 18-12-2026
+    DE: Freitag, 18. Dezember 2026
+    EN: Friday, 18 December 2026
+    ES: viernes, 18 de diciembre de 2026
+    FR: Le vendredi 18 décembre 2026
+    PT: sexta-feira, 18 de dezembro de 2026
+    */
+}
+
+//--------------------------------------------------------------------------------------------
+
+/// <summary>
+/// MagPass class to represent the MagPass file structure
+/// </summary>
 public class MagPass
 {
     string filePath;
@@ -28,12 +74,34 @@ public class MagPass
     {
         string lastName;
         string firstName;
-        string dateOfBirth;
-        
+        string birthDate;
+        bool solarBirthDate;
+
+        Gender gender;
+        string genderCustom;
+
+        string regionCountry;
+        string regionSubdivision;
+        string regionLocality;
     }
 
-    // Constructor
-    MagPass(string filePath, string name, string avatar, string version)
+    struct Settings
+    {
+        byte[] languages; // byte[0] is the first language
+        DateFormat dateFormat;
+
+    }
+
+    //----------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Constructor
+    /// </summary>
+    /// <param name="filePath"></param>
+    /// <param name="name"></param>
+    /// <param name="avatar"></param>
+    /// <param name="version"></param>
+    public MagPass(string filePath, string name, string avatar, string version)
     {
         this.filePath = filePath;
         this.name = name;
