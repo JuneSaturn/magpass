@@ -16,7 +16,6 @@
 ---------------------------------------------------------------------------------------------------------------------------------------------*/
 
 using System;
-using System.Data;
 using System.IO;
 using System.Text;
 using Newtonsoft.Json;
@@ -27,7 +26,96 @@ using Newtonsoft.Json.Linq;
 // Class for handling MagPass file operations
 public static class MagPort
 {
-    const int headerLength = 32;
+    /// <summary>
+    /// Save an entire .magpass file
+    /// </summary>
+    public static void SaveMagPass(string filePath, MagPass magPass)
+    {
+        byte[] data = new byte[magPass.length];
+        File.WriteAllBytes(filePath, data);
+    }
+
+
+    /// <summary>
+    /// Save a single game data
+    /// </summary>
+    public static void SaveGame(byte[] gameName)
+    {
+        
+    }
+
+    //-----------------------------------------------------------------------------------------------------------------------------------------
+    
+    /// <summary>
+    /// Load a local MagPass file and get it ready to read
+    /// </summary>
+    public static void LoadMagPass(string filePath)
+    {
+        // Load the MagPass file into a byte array
+        byte[] data = File.ReadAllBytes(filePath);
+    }
+
+
+    /// <summary>
+    /// Load a single game data
+    /// </summary>
+    public static void LoadGame(byte[] gameName)
+    {
+        
+    }
+
+    //-----------------------------------------------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Set the display name of a MagPass
+    /// </summary>
+    /// <param name="filePath"></param>
+    /// <param name="newName"></param>
+    public static void SetName(string filePath, string newName)
+    {
+        byte[] data = File.ReadAllBytes(filePath);
+
+        // Save the updated MagPass file
+        File.WriteAllBytes(filePath, data);
+    }
+
+
+    /// <summary>
+    /// Get the display name of a MagPass
+    /// </summary>
+    public static string GetName()
+    {
+        string name = "NAME";
+        return name;
+    }
+
+    //-----------------------------------------------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Set the avatar of a MagPass
+    /// </summary>
+    /// <param name="filePath">Path to the MagPass file</param>
+    /// <param name="newAvatar">Image file to replace</param>
+    public static void SetAvatar(string filePath, string newAvatar)
+    {
+        // Load the MagPass file into a byte array
+        byte[] data = File.ReadAllBytes(filePath);
+
+        // Save the updated MagPass file
+        File.WriteAllBytes(filePath, data);
+    }
+
+
+    /// <summary>
+    /// Get the avatar of a MagPass
+    /// </summary>
+    public static string GetAvatar(int mode)
+    {
+        string avatar = "Avatar";
+        return avatar;
+    }
+
+    //-----------------------------------------------------------------------------------------------------------------------------------------
 
 
     /// <summary>
@@ -37,6 +125,15 @@ public static class MagPort
     {
         MagPass newMagPass = new MagPass(filePath, name, avatar, version);
     }
+
+    //-----------------------------------------------------------------------------------------------------------------------------------------
+}
+
+
+
+public static class MagPortCore
+{
+    const int headerLength = 32;
 
     //-----------------------------------------------------------------------------------------------------------------------------------------
 
@@ -482,101 +579,4 @@ public static class MagPort
         // Apply the final XOR value (same as using "crc ^= 0xFFFFFFFF")
         return ~crc;
     }
-}
-
-
-
-public static class MagPortTuner
-{
-    /// <summary>
-    /// Save an entire .magpass file
-    /// </summary>
-    public static void SaveMagPass(string filePath, MagPass magPass)
-    {
-        byte[] data = new byte[magPass.length];
-        File.WriteAllBytes(filePath, data);
-    }
-
-
-    /// <summary>
-    /// Save a single game data
-    /// </summary>
-    public static void SaveGame(byte[] gameName)
-    {
-        
-    }
-
-    //-----------------------------------------------------------------------------------------------------------------------------------------
-    
-    /// <summary>
-    /// Load a local MagPass file and get it ready to read
-    /// </summary>
-    public static void LoadMagPass(string filePath)
-    {
-        // Load the MagPass file into a byte array
-        byte[] data = File.ReadAllBytes(filePath);
-    }
-
-
-    /// <summary>
-    /// Load a single game data
-    /// </summary>
-    public static void LoadGame(byte[] gameName)
-    {
-        
-    }
-
-    //-----------------------------------------------------------------------------------------------------------------------------------------
-
-    /// <summary>
-    /// Set the display name of a MagPass
-    /// </summary>
-    /// <param name="filePath"></param>
-    /// <param name="newName"></param>
-    public static void SetName(string filePath, string newName)
-    {
-        byte[] data = File.ReadAllBytes(filePath);
-
-        // Save the updated MagPass file
-        File.WriteAllBytes(filePath, data);
-    }
-
-
-    /// <summary>
-    /// Get the display name of a MagPass
-    /// </summary>
-    public static string GetName()
-    {
-        string name = "NAME";
-        return name;
-    }
-
-    //-----------------------------------------------------------------------------------------------------------------------------------------
-
-    /// <summary>
-    /// Set the avatar of a MagPass
-    /// </summary>
-    /// <param name="filePath">Path to the MagPass file</param>
-    /// <param name="newAvatar">Image file to replace</param>
-    public static void SetAvatar(string filePath, string newAvatar)
-    {
-        // Load the MagPass file into a byte array
-        byte[] data = File.ReadAllBytes(filePath);
-
-        // Save the updated MagPass file
-        File.WriteAllBytes(filePath, data);
-    }
-
-
-    /// <summary>
-    /// Get the avatar of a MagPass
-    /// </summary>
-    public static string GetAvatar(int mode)
-    {
-        string avatar = "Avatar";
-        return avatar;
-    }
-
-    //-----------------------------------------------------------------------------------------------------------------------------------------
-
 }

@@ -7,13 +7,13 @@ byte[] data = File.ReadAllBytes(Path.Combine("..", "..", "..", "fixtures", "June
 
 
 // 1. ReadHeader
-Header h = MagPort.ReadHeader(data);
+Header h = MagPortCore.ReadHeader(data);
 Check("ReadHeader: manifest length", h.manifestLength == 4962);
 
 
 // 2. ReadManifest + ParseManifest
-string text = MagPort.ReadManifest(data, h);
-JObject j = MagPort.ParseManifest(text);
+string text = MagPortCore.ReadManifest(data, h);
+JObject j = MagPortCore.ParseManifest(text);
 Check("ParseManifest: format", (string)j["format"]! == "magpass");
 
 
@@ -23,31 +23,31 @@ foreach (JProperty game in games.Properties())
 {
     foreach (JObject entry in (JArray)game.Value["entries"]!)
     {
-        byte[] bytes = MagPort.ReadEntryData(data, h, entry);
+        byte[] bytes = MagPortCore.ReadEntryData(data, h, entry);
         Check($"ReadEntryData: {game.Name}/{entry["path"]}", bytes.Length == (int)entry["size"]!);
     }
 }
 
 
 // 4. WriteHeader: Must match the first 32 bytes of the original.
-byte[] rebuilt = MagPort.WriteHeader(h.manifestLength, h.crc32Checksum);
+byte[] rebuilt = MagPortCore.WriteHeader(h.manifestLength, h.crc32Checksum);
 Check("WriteHeader: same as original", rebuilt.SequenceEqual(data.Take(32)));
 
 
 // 5. Corrupted files must be rejected.
 byte[] broken = (byte[])data.Clone();
 broken[40] ^= 0xFF;   // Flip one byte inside the manifest.
-Check("ReadManifest: rejects corrupted manifest", Throws(() => MagPort.ReadManifest(broken, h)));
+Check("ReadManifest: rejects corrupted manifest", Throws(() => MagPortCore.ReadManifest(broken, h)));
 
 
 // 6. Pack: round trip (read -> Pack -> read again)
 int dataStart = 32 + (int)h.manifestLength;
 byte[] dataSection = data.Skip(dataStart).ToArray();   // Everything after the manifest
 
-byte[] packed = MagPort.Pack(j, dataSection);
+byte[] packed = MagPortCore.Pack(j, dataSection);
 
-Header ph = MagPort.ReadHeader(packed);
-JObject pj = MagPort.ParseManifest(MagPort.ReadManifest(packed, ph));
+Header ph = MagPortCore.ReadHeader(packed);
+JObject pj = MagPortCore.ParseManifest(MagPortCore.ReadManifest(packed, ph));
 Check("Pack: header and manifest readable", (string)pj["format"]! == "magpass");
 
 // Every entry must come out of the packed file the same as from the original
@@ -56,8 +56,8 @@ foreach (JProperty game in ((JObject)pj["games"]!).Properties())
 {
     foreach (JObject entry in (JArray)game.Value["entries"]!)
     {
-        byte[] fromPacked = MagPort.ReadEntryData(packed, ph, entry);
-        byte[] fromOriginal = MagPort.ReadEntryData(data, h, entry);
+        byte[] fromPacked = MagPortCore.ReadEntryData(packed, ph, entry);
+        byte[] fromOriginal = MagPortCore.ReadEntryData(data, h, entry);
         if (!fromPacked.SequenceEqual(fromOriginal)) allSame = false;
     }
 }
@@ -84,8 +84,8 @@ foreach (string section in new[] { "reserved", "games" })
 
         foreach (JObject entry in (JArray)game.Value["entries"]!)
         {
-            byte[] content = MagPort.ReadEntryData(data, h, entry);
-            JObject card = MagPort.AppendEntry(ms, (string)entry["path"]!, content);
+            byte[] content = MagPortCore.ReadEntryData(data, h, entry);
+            JObject card = MagPortCore.AppendEntry(ms, (string)entry["path"]!, content);
             newEntries.Add(card);
         }
 
@@ -93,7 +93,7 @@ foreach (string section in new[] { "reserved", "games" })
     }
 }
 
-byte[] rebuiltFile = MagPort.Pack(rebuiltJ, ms.ToArray());
+byte[] rebuiltFile = MagPortCore.Pack(rebuiltJ, ms.ToArray());
 Check("AppendEntryData: rebuilt file identical to original", rebuiltFile.SequenceEqual(data));
 
 
