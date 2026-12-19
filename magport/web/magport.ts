@@ -19,6 +19,10 @@
 export const MagPort = {
     
     readHeader() {
+    
+    },
+
+    writeHeader() {
 
     },
 
@@ -43,10 +47,6 @@ export const MagPort = {
     },
 
     pack() {
-
-    },
-
-    writeHeader() {
 
     },
 
