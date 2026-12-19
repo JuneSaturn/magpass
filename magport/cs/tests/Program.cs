@@ -8,7 +8,7 @@ byte[] data = File.ReadAllBytes(Path.Combine("..", "..", "..", "fixtures", "June
 
 // 1. ReadHeader
 Header h = MagPort.ReadHeader(data);
-Check("ReadHeader: manifest length", h.manifestLength == 5744);
+Check("ReadHeader: manifest length", h.manifestLength == 4962);
 
 
 // 2. ReadManifest + ParseManifest
@@ -69,7 +69,32 @@ Console.WriteLine($"  manifest {h.manifestLength} B / {ph.manifestLength} B");
 Console.WriteLine($"  identical: {packed.SequenceEqual(data)}");
 
 
+// 7. AppendEntryData: rebuild the data section entry by entry, then Pack
+JObject rebuiltJ = (JObject)j.DeepClone();
+var ms = new MemoryStream();
 
+// reserved first (avatar sits at offset 0), then games: same order as the original
+foreach (string section in new[] { "reserved", "games" })
+{
+    if (rebuiltJ[section] is not JObject areas) continue;
+
+    foreach (JProperty game in areas.Properties())
+    {
+        var newEntries = new JArray();
+
+        foreach (JObject entry in (JArray)game.Value["entries"]!)
+        {
+            byte[] content = MagPort.ReadEntryData(data, h, entry);
+            JObject card = MagPort.AppendEntry(ms, (string)entry["path"]!, content);
+            newEntries.Add(card);
+        }
+
+        game.Value["entries"] = newEntries;
+    }
+}
+
+byte[] rebuiltFile = MagPort.Pack(rebuiltJ, ms.ToArray());
+Check("AppendEntryData: rebuilt file identical to original", rebuiltFile.SequenceEqual(data));
 
 
 

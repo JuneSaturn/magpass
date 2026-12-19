@@ -11,7 +11,7 @@
     MagPass v0.1
     by June Sugg
 
-    Last updated on December 18, 2026
+    Last updated on December 19, 2026
 
 ---------------------------------------------------------------------------------------------------------------------------------------------*/
 
@@ -297,7 +297,7 @@ public static class MagPort
     /// <summary>
     /// Append entry data to construct a data section
     /// </summary>
-    public static JObject AppendEntryData(MemoryStream dataSection, string path, byte[] data)
+    public static JObject AppendEntry(MemoryStream dataSection, string path, byte[] data)
     {
         long offset = dataSection.Length;
 
