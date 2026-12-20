@@ -11,13 +11,15 @@
     MagPass v0.1
     by June Sugg
 
-    Last updated on December 19, 2026
+    Last updated on December 20, 2026
 
 ---------------------------------------------------------------------------------------------------------------------------------------------*/
 
 using System;
+using System.Diagnostics.Tracing;
 using System.IO;
 using System.Text;
+using System.Xml.XPath;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -26,6 +28,11 @@ using Newtonsoft.Json.Linq;
 // Class for handling MagPass file operations
 public static class MagPort
 {
+    // loggedInMagPasses[0] is the 1P (index 0 = player 1, index 1 = player 2, null = empty)
+    public static MagPass?[] loggedInMagPasses = new MagPass?[4];
+    
+    //-----------------------------------------------------------------------------------------------------------------------------------------
+    
     /// <summary>
     /// Save an entire .magpass file
     /// </summary>
@@ -489,14 +496,31 @@ public static class MagPortCore
     //-----------------------------------------------------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// Construct all data sections by appending every entry data
+    /// Construct all data section by appending every entry data
     /// </summary>
-    public static byte[] ConstructDataSections(JObject manifest)
+    public static byte[] ConstructDataSection(JObject manifest)
     {
         // Deep-copy the manifest object to prevent data corruption if this fails.
         var manifestCopied = (JObject)manifest.DeepClone();
         var ms = new MemoryStream();
 
+        // profile: where the avatar image stores, games: where the game data store
+        string[] sections = { "profile", "games" };
+
+        /*
+            profile  <---------------------------
+                avatar:
+                    entries: [avatar.png]
+            games
+                theswordcinema:
+                    entries: [slot1.dat]
+                arcademagique:
+                    entries: [save-common.dat]
+        */
+        foreach(string section in sections)
+        {
+            
+        }
         
         // temporary phrase
         byte[] result = {};
@@ -578,5 +602,13 @@ public static class MagPortCore
 
         // Apply the final XOR value (same as using "crc ^= 0xFFFFFFFF")
         return ~crc;
+    }
+
+    //-----------------------------------------------------------------------------------------------------------------------------------------
+
+    public static string[] TokenizePath(string originalPath)
+    {
+        string[] result = { "" };
+        return result;
     }
 }
