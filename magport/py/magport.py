@@ -11,7 +11,7 @@
 #   MagPass v0.1
 #   by June Sugg
 #
-#   Last updated on December 19, 2026
+#   Last updated on December 20, 2026
 #
 #---------------------------------------------------------------------------------------------
 
@@ -19,6 +19,7 @@ import sys
 import struct
 import json
 import zlib
+from pathlib import Path
 
 import magpass
 
@@ -26,16 +27,18 @@ import magpass
 # MagPort
 #-------------------------------
 
-def save_magpass():
+logged_in_magpasses: magpass = []
+
+def save_magpass(magpass: magpass):
     return "skeleton"
 
-def save_game():
+def save_game(magpass: magpass):
     return "skeleton"
 
-def load_magpass():
+def load_magpass(magpass: magpass):
     return "skeleton"
 
-def load_game():
+def load_game(magpass: magpass):
     return "skeleton"
 
 #-------------------------------
