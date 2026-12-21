@@ -1,0 +1,32 @@
+manifest {}
+├─ "format": "magpass"
+├─ "formatVersion": "0.1"
+├─ "pass" {}          passId, instanceId, revision: 142, history [] ...
+├─ "profile" {}
+│   ├─ "public" {}
+│   │   ├─ "displayName": "June Saturn"
+│   │   ├─ "avatar" {}
+│   │   │   ├─ "id": 501
+│   │   │   └─ "image" {}  path "avatar.png", offset 0, size 77, crc32 "8C3FA8FB"
+│   │   └─ "personalColor": "#FFFFFF"
+│   ├─ "private" {}   lastName, firstName, birthday, gender: null, region
+│   └─ "settings" {}  languages [], dateFormat, preferredGame ...
+├─ "multiplayer" {}   recentSessions []
+└─ "games" {}
+    ├─ "me.junesaturn.theswordcinema" {}
+    │   ├─ gameUid, shortName "TSC", title, version ... playTimeSec
+    │   └─ "entries" []
+    │       slot1.dat        offset 77    size 41
+    │       slot2.dat        offset 118   size 42
+    │       slot3.dat        offset 160   size 41
+    │       autosave.dat     offset 201   size 41
+    │       autobackup.dat   offset 242   size 41
+    │       settings.dat     offset 283   size 40
+    └─ "me.junesaturn.arcademagique" {}
+        ├─ gameUid, shortName "LAM", title "Magic Arcade" ...
+        └─ "entries" []
+            save-common.dat  offset 323   size 1024
+            save-cpp.dat     offset 1347  size 31
+            save-web.dat     offset 1378  size 30
+            save-gml.dat     offset 1408  size 30
+            settings.dat     offset 1438  size 42

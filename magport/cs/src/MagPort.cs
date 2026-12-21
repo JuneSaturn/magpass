@@ -11,7 +11,7 @@
     MagPass v0.1
     by June Sugg
 
-    Last updated on December 20, 2026
+    Last updated on December 21, 2026
 
 ---------------------------------------------------------------------------------------------------------------------------------------------*/
 
@@ -124,23 +124,16 @@ public static class MagPort
 
     //-----------------------------------------------------------------------------------------------------------------------------------------
 
-
     /// <summary>
     /// Issue a new MagPass file
     /// </summary>
-    public static void IssueNewMagPass(string filePath, string name, string avatar, string version)
+    public static void IssueNewMagPass(string filePath, string name, byte[] avatar, string version)
     {
-        MagPass newMagPass = new MagPass(filePath, name, avatar, version);
+        byte[] avatarImage = (byte[])avatar.Clone();
+
+        File.WriteAllBytes(filePath, data);
+        MagPass newMagPass = new MagPass(filePath, name, avatarImage, version);
     }
-
-    //-----------------------------------------------------------------------------------------------------------------------------------------
-}
-
-
-
-public static class MagPortCore
-{
-    const int headerLength = 32;
 
     //-----------------------------------------------------------------------------------------------------------------------------------------
 
@@ -157,6 +150,15 @@ public static class MagPortCore
         // Save the duplicate MagPass file
         File.WriteAllBytes(duplicateFilePath, data);
     }
+
+    //-----------------------------------------------------------------------------------------------------------------------------------------
+}
+
+
+
+public static class MagPortCore
+{
+    const int headerLength = 32;
 
     //-----------------------------------------------------------------------------------------------------------------------------------------
 
@@ -288,6 +290,7 @@ public static class MagPortCore
     /// </summary>
     public static byte[] WriteHeader(uint manifestLength, uint crc32)
     {
+        // Initialize the header buffer
         byte[] header = new byte[headerLength];
 
 
@@ -498,32 +501,63 @@ public static class MagPortCore
     /// <summary>
     /// Construct all data section by appending every entry data
     /// </summary>
-    public static byte[] ConstructDataSection(JObject manifest)
+    public static byte[] ConstructDataSection(JObject manifest, Header h, byte[] data)
     {
         // Deep-copy the manifest object to prevent data corruption if this fails.
         var manifestCopied = (JObject)manifest.DeepClone();
         var ms = new MemoryStream();
 
-        // profile: where the avatar image stores, games: where the game data store
-        string[] sections = { "profile", "games" };
+        byte[] result = {};
 
         /*
-            profile  <---------------------------
-                avatar:
-                    entries: [avatar.png]
-            games
-                theswordcinema:
-                    entries: [slot1.dat]
-                arcademagique:
-                    entries: [save-common.dat]
+        profile {} <---------------------------------------- sections[0]
+            public: {}
+                avatar: {}
+                    image: { avatar.png } <----------------- one entry object, no array
+        games {} <------------------------------------------ sections[1]
+            me.junesaturn.theswordcinema:  <---------------- game keys vary per file
+                entries: [ slot1.dat, slot2.dat, ... ]
+            me.junesaturn.arcademagique:
+                entries: [ save-common.dat, ... ]
+
+        * {} = JObject ("key: value" pairs)   [] = JArray (list)
+        * See fixtures/structure.txt (repo root) for the full manifest structure
         */
-        foreach(string section in sections)
-        {
-            
-        }
         
-        // temporary phrase
-        byte[] result = {};
+        // profile: where the avatar image stores, games: where the game data store
+        string[] sections = { "profile", "games" };
+        int sectionIdx = 0;
+
+
+        //-------------------------------------------------------------------------------------------------------------------------------------
+        // HANDLE THE PROFILE
+        //-------------------------------------------------------------------------------------------------------------------------------------
+        // Cast this to JObject explicitly because the indexer (manifestCopied[...]) returns JToken that could be any JSON value.
+        // It won't compile without the cast
+        JObject profileManifest = (JObject)manifestCopied[sections[sectionIdx]]!;
+        
+        // Move to "games {}"
+        sectionIdx++;
+
+
+        //-------------------------------------------------------------------------------------------------------------------------------------
+        // HANDLE THE GAME LIST
+        //-------------------------------------------------------------------------------------------------------------------------------------
+        // Same case as above
+        JObject gamesManifest = (JObject)manifestCopied[sections[sectionIdx]]!;
+
+        // Loop once per game (2 in the example above: me.junesaturn.theswordcinema, me.junesaturn.arcademagique)
+        foreach (JProperty prop in gamesManifest.Properties())
+        {
+            JArray oneGameEntries = (JArray)prop.Value["entries"]!;
+
+
+            //for (int i = 0; i < (JObject)gamesManifest["entries"].Count; i++) {
+            //    result = MagPortCore.ReadEntryData(data, h, (JObject)gamesManifest["entries"]![i]!);
+            //}
+        }
+
+    
         return result;
     }
 

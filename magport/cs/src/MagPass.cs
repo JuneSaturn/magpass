@@ -21,14 +21,12 @@ using Newtonsoft.Json;
 
 enum Gender
 {
-    Female, Male, Other, DontSpecify, Custom
+    Custom, DontSpecify, Female, Male, Other
 }
 
 enum DateFormat
 {
-    YMD,
-    MDY,
-    DMY
+    YMD, MDY, DMY
 
     /*
     [YMD]
@@ -66,7 +64,7 @@ public class MagPass
 {
     string filePath;
     string name;
-    string avatar;
+    byte[] avatarImage;
     string version;
     public uint length;
 
@@ -87,7 +85,10 @@ public class MagPass
 
     struct Settings
     {
-        byte[] languages; // byte[0] is the first language
+        // byte[0] = first language
+        byte[] languages;
+
+        // DMY, MDY or YMD
         DateFormat dateFormat;
 
     }
@@ -99,13 +100,13 @@ public class MagPass
     /// </summary>
     /// <param name="filePath"></param>
     /// <param name="name"></param>
-    /// <param name="avatar"></param>
+    /// <param name="avatarImage"></param>
     /// <param name="version"></param>
-    public MagPass(string filePath, string name, string avatar, string version)
+    public MagPass(string filePath, string name, byte[] avatarImage, string version)
     {
         this.filePath = filePath;
         this.name = name;
-        this.avatar = avatar;
+        this.avatarImage = avatarImage;
         this.version = version;
     }
 }
