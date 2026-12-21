@@ -17,3 +17,6 @@ obj/
 # Local development configuration
 .cargo
 .vscode
+
+# Source to ingore
+raw/

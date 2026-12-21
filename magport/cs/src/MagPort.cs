@@ -46,7 +46,7 @@ public static class MagPort
     /// <summary>
     /// Save a single game data
     /// </summary>
-    public static void SaveGame(byte[] gameName)
+    public static void SaveGameData(byte[] gameName)
     {
         
     }
@@ -66,7 +66,7 @@ public static class MagPort
     /// <summary>
     /// Load a single game data
     /// </summary>
-    public static void LoadGame(byte[] gameName)
+    public static void LoadGameData(byte[] gameName)
     {
         
     }
