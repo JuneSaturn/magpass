@@ -11,7 +11,7 @@
     MagPass v0.1
     by June Sugg
 
-    Last updated on December 21, 2026
+    Last updated on December 22, 2026
 
 ---------------------------------------------------------------------------------------------------------------------------------------------*/
 
@@ -103,7 +103,7 @@ public static class MagPort
     /// </summary>
     /// <param name="filePath">Path to the MagPass file</param>
     /// <param name="newAvatar">Image file to replace</param>
-    public static void SetAvatar(string filePath, string newAvatar)
+    public static void SetAvatar(string filePath, byte[] newAvatar)
     {
         // Load the MagPass file into a byte array
         byte[] data = File.ReadAllBytes(filePath);
@@ -131,7 +131,9 @@ public static class MagPort
     {
         byte[] avatarImage = (byte[])avatar.Clone();
 
-        File.WriteAllBytes(filePath, data);
+        //File.WriteAllBytes(filePath, data);
+        // MagPortCore.
+        // MagPortCore.Pack();
         MagPass newMagPass = new MagPass(filePath, name, avatarImage, version);
     }
 
@@ -165,7 +167,7 @@ public static class MagPortCore
     /// <summary>
     /// Read the header and check that it is valid
     /// </summary>
-    /// <param name="data">MagPass Data</param>
+    /// <param name="data">Entire .magpass file bytes</param>
     public static Header ReadHeader(byte[] data)
     {
         byte dataIdx = 0;
@@ -419,7 +421,7 @@ public static class MagPortCore
     /// <param name="data">Entire .magpass file bytes</param>
     /// <param name="h">Header object from ReadHeader</param>
     /// <param name="entry">A single entry object from the manifest</param>
-    public static byte[] ReadEntryData(byte[] data, Header h, JObject entry)
+    public static byte[] ReadEntryData(byte[] data, Header h, JArray entry)
     {
         //-------------------------------------------------------------------------------------------------------------------------------------
         // Get values from JObject entry
@@ -501,13 +503,14 @@ public static class MagPortCore
     /// <summary>
     /// Construct all data section by appending every entry data
     /// </summary>
-    public static byte[] ConstructDataSection(JObject manifest, Header h, byte[] data)
+    /// <param name="manifest">Whole manifest</param>
+    /// <param name="data">Entire .magpass file bytes</param>
+    /// <param name="h">Header object from ReadHeader</param>
+    public static byte[] ConstructDataSection(JObject manifest, byte[] data, Header h)
     {
         // Deep-copy the manifest object to prevent data corruption if this fails.
         var manifestCopied = (JObject)manifest.DeepClone();
         var ms = new MemoryStream();
-
-        byte[] result = {};
 
         /*
         profile {} <---------------------------------------- sections[0]
@@ -551,14 +554,21 @@ public static class MagPortCore
         {
             JArray oneGameEntries = (JArray)prop.Value["entries"]!;
 
+            foreach (JArray entry in oneGameEntries)
+            {
+                byte[] extracted = MagPortCore.ReadEntryData(data, h, entry);
+            }
 
-            //for (int i = 0; i < (JObject)gamesManifest["entries"].Count; i++) {
-            //    result = MagPortCore.ReadEntryData(data, h, (JObject)gamesManifest["entries"]![i]!);
-            //}
+            /*
+            for (int i = 0; i < ((JObject)gamesManifest["entries"]!).Count; i++) {
+                result = MagPortCore.ReadEntryData(data, h, (JObject)gamesManifest["entries"]![i]!);
+            }
+            */
         }
 
-    
-        return result;
+        // MemoryStream to bytes
+        byte[] dataSection = ms.ToArray();
+        return dataSection;
     }
 
     //-----------------------------------------------------------------------------------------------------------------------------------------
