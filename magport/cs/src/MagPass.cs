@@ -11,7 +11,7 @@
     MagPass v0.1
     by June Sugg
 
-    Last updated on December 18, 2026
+    Last updated on December 22, 2026
 
 --------------------------------------------------------------------------------------------*/
 
@@ -58,15 +58,18 @@ enum DateFormat
 //--------------------------------------------------------------------------------------------
 
 /// <summary>
-/// MagPass class to represent the MagPass file structure
+/// MagPass class to represent a loaded file structure
 /// </summary>
 public class MagPass
 {
     string filePath;
-    string name;
+    string displayName;
     byte[] avatarImage;
+    uint avatarImageId;
     string version;
     public uint length;
+
+    bool changeDetected;
 
     struct PrivacyInfo
     {
@@ -105,7 +108,7 @@ public class MagPass
     public MagPass(string filePath, string name, byte[] avatarImage, string version)
     {
         this.filePath = filePath;
-        this.name = name;
+        this.displayName = name;
         this.avatarImage = avatarImage;
         this.version = version;
     }
