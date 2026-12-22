@@ -8,7 +8,7 @@ byte[] data = File.ReadAllBytes(Path.Combine("..", "..", "..", "fixtures", "June
 
 // 1. ReadHeader
 Header h = MagPortCore.ReadHeader(data);
-Check("ReadHeader: manifest length", h.manifestLength == 4962);
+Check("ReadHeader: manifest length", h.manifestLength == 4804);
 
 
 // 2. ReadManifest + ParseManifest
@@ -69,32 +69,28 @@ Console.WriteLine($"  manifest {h.manifestLength} B / {ph.manifestLength} B");
 Console.WriteLine($"  identical: {packed.SequenceEqual(data)}");
 
 
-// 7. AppendEntryData: rebuild the data section entry by entry, then Pack
-JObject rebuiltJ = (JObject)j.DeepClone();
-var ms = new MemoryStream();
+// 7. ConstructDataSection (AppendEntryData)
+// ConstructDataSection: rebuild the data section and repack the whole file
+JObject rebuiltJ = (JObject)j.DeepClone();                 // safety copy (caller's job)
+byte[] newDataSection = MagPortCore.ConstructDataSection(rebuiltJ, data, h);
+byte[] rebuiltFile = MagPortCore.Pack(rebuiltJ, newDataSection);
 
-// reserved first (avatar sits at offset 0), then games: same order as the original
-foreach (string section in new[] { "reserved", "games" })
-{
-    if (rebuiltJ[section] is not JObject areas) continue;
+// Offsets are recomputed: avatar first (0), then TSC slot1 right after it (77)
+var avatarImg = rebuiltJ["profile"]!["public"]!["avatar"]!["image"]!;
+var tscFirst  = rebuiltJ["games"]!["me.junesaturn.theswordcinema"]!["entries"]![0]!;
+Check("ConstructDataSection: avatar offset is 0",          (long)avatarImg["offset"]! == 0);
+Check("ConstructDataSection: TSC slot1 offset is 77",      (long)tscFirst["offset"]! == 77);
+Check("ConstructDataSection: data section is 1,480 B",     newDataSection.Length == 1480);
 
-    foreach (JProperty game in areas.Properties())
-    {
-        var newEntries = new JArray();
+// Whole file must be byte-identical to the original
+Check("ConstructDataSection: rebuilt file length 6,316 B", rebuiltFile.Length == 6316);
+Check("ConstructDataSection: rebuilt file identical",      rebuiltFile.SequenceEqual(data));
 
-        foreach (JObject entry in (JArray)game.Value["entries"]!)
-        {
-            byte[] content = MagPortCore.ReadEntryData(data, h, entry);
-            JObject card = MagPortCore.AppendEntry(ms, (string)entry["path"]!, content);
-            newEntries.Add(card);
-        }
+// The original manifest must stay untouched (DeepClone worked)
+Check("ConstructDataSection: original manifest unchanged", !ReferenceEquals(j, rebuiltJ) && JToken.DeepEquals(j, rebuiltJ));
 
-        game.Value["entries"] = newEntries;
-    }
-}
 
-byte[] rebuiltFile = MagPortCore.Pack(rebuiltJ, ms.ToArray());
-Check("AppendEntryData: rebuilt file identical to original", rebuiltFile.SequenceEqual(data));
+
 
 
 

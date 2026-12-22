@@ -16,8 +16,10 @@
 ---------------------------------------------------------------------------------------------------------------------------------------------*/
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics.Tracing;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Xml.XPath;
 using Newtonsoft.Json;
@@ -38,8 +40,7 @@ public static class MagPort
     /// </summary>
     public static void SaveMagPass(string filePath, MagPass magPass)
     {
-        byte[] data = new byte[magPass.length];
-        File.WriteAllBytes(filePath, data);
+        throw new NotImplementedException();
     }
 
 
@@ -501,23 +502,25 @@ public static class MagPortCore
     //-----------------------------------------------------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// Construct all data section by appending every entry data
+    /// Construct the data section by appending every entry data.
     /// </summary>
-    /// <param name="manifest">Whole manifest</param>
+    /// <param name="manifest">Manifest to update in place with new offsets and CRCs. Pass a deep copy to keep the original</param>
     /// <param name="data">Entire .magpass file bytes</param>
     /// <param name="h">Header object from ReadHeader</param>
     public static byte[] ConstructDataSection(JObject manifest, byte[] data, Header h)
     {
-        // Deep-copy the manifest object to prevent data corruption if this fails.
-        var manifestCopied = (JObject)manifest.DeepClone();
+        //-------------------------------------------------------------------------------------------------------------------------------------
+        // SETUP
+        //-------------------------------------------------------------------------------------------------------------------------------------
+        // New MemoryStream to append entries
         var ms = new MemoryStream();
 
         /*
-        profile {} <---------------------------------------- sections[0]
+        profile {} <---------------------------------------- manifest["profile"]
             public: {}
                 avatar: {}
                     image: { avatar.png } <----------------- one entry object, no array
-        games {} <------------------------------------------ sections[1]
+        games {} <------------------------------------------ manifest["games"]
             me.junesaturn.theswordcinema:  <---------------- game keys vary per file
                 entries: [ slot1.dat, slot2.dat, ... ]
             me.junesaturn.arcademagique:
@@ -527,44 +530,46 @@ public static class MagPortCore
         * See fixtures/structure.txt (repo root) for the full manifest structure
         */
         
-        // profile: where the avatar image stores, games: where the game data store
-        string[] sections = { "profile", "games" };
-        int sectionIdx = 0;
-
 
         //-------------------------------------------------------------------------------------------------------------------------------------
         // HANDLE THE PROFILE
+        // * "profile": where the avatar image is stored
         //-------------------------------------------------------------------------------------------------------------------------------------
-        // Cast this to JObject explicitly because the indexer (manifestCopied[...]) returns JToken that could be any JSON value.
+        // Cast this to JObject explicitly because the indexer (manifest[...]) returns JToken that could be any JSON value.
         // It won't compile without the cast
-        JObject profileManifest = (JObject)manifestCopied[sections[sectionIdx]]!;
-        
-        // Move to "games {}"
-        sectionIdx++;
+        JObject profileManifest = (JObject)manifest["profile"]!; 
 
+        // If the avatar image is null, there is no image in the data. Otherwise avatarImgEntry holds it as JObject
+        if (profileManifest["public"]!["avatar"]!["image"] is JObject avatarImgEntry) {
+            byte[] avatarBytes = MagPortCore.ReadEntryData(data, h, avatarImgEntry);
+
+            // Update the avatar image
+            profileManifest["public"]!["avatar"]!["image"] = AppendEntry(ms, (string)avatarImgEntry["path"]!, avatarBytes);
+        }
 
         //-------------------------------------------------------------------------------------------------------------------------------------
         // HANDLE THE GAME LIST
+        // * "games": where the game data is stored
         //-------------------------------------------------------------------------------------------------------------------------------------
         // Same case as above
-        JObject gamesManifest = (JObject)manifestCopied[sections[sectionIdx]]!;
+        JObject gamesManifest = (JObject)manifest["games"]!;
 
         // Loop once per game (2 in the example above: me.junesaturn.theswordcinema, me.junesaturn.arcademagique)
         foreach (JProperty prop in gamesManifest.Properties())
         {
+            // All entries of the current game (with old offsets)
             JArray oneGameEntries = (JArray)prop.Value["entries"]!;
+
+            // newEntries keep offsets correct when data sizes change and later entries shift
+            JArray newEntries = new JArray();
 
             foreach (JObject entry in oneGameEntries)
             {
-                byte[] extracted = MagPortCore.ReadEntryData(data, h, entry);
-                
+                byte[] extractedBytes = MagPortCore.ReadEntryData(data, h, entry);
+                newEntries.Add(AppendEntry(ms, (string)entry["path"]!, extractedBytes));
             }
-
-            /*
-            for (int i = 0; i < ((JObject)gamesManifest["entries"]!).Count; i++) {
-                result = MagPortCore.ReadEntryData(data, h, (JObject)gamesManifest["entries"]![i]!);
-            }
-            */
+            // Update the game's entries
+            prop.Value["entries"] = newEntries;
         }
 
         // MemoryStream to bytes
