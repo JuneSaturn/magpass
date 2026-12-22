@@ -69,7 +69,7 @@ Console.WriteLine($"  manifest {h.manifestLength} B / {ph.manifestLength} B");
 Console.WriteLine($"  identical: {packed.SequenceEqual(data)}");
 
 
-// 7. ConstructDataSection (AppendEntryData)
+// 7. ConstructDataSection (+ AppendEntryData)
 // ConstructDataSection: rebuild the data section and repack the whole file
 JObject rebuiltJ = (JObject)j.DeepClone();                 // safety copy (caller's job)
 byte[] newDataSection = MagPortCore.ConstructDataSection(rebuiltJ, data, h);
@@ -89,6 +89,54 @@ Check("ConstructDataSection: rebuilt file identical",      rebuiltFile.SequenceE
 // The original manifest must stay untouched (DeepClone worked)
 Check("ConstructDataSection: original manifest unchanged", !ReferenceEquals(j, rebuiltJ) && JToken.DeepEquals(j, rebuiltJ));
 
+
+// 8. SaveFileSafely
+string saveDir = Path.Combine(Path.GetTempPath(), "MagPortTester_" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(saveDir);
+
+try
+{
+    string savePath = Path.Combine(saveDir, "Test.magpass");
+    byte[] saveA = { 1, 2, 3, 4, 5 };
+    byte[] saveB = { 9, 8, 7 };
+    byte[] saveC = { 4, 4 };
+
+    // 1. First save: there is no original file yet
+    MagPortCore.SaveFileSafely(savePath, saveA);
+    Check("SaveFileSafely: first save writes A", File.ReadAllBytes(savePath).SequenceEqual(saveA));
+    Check("SaveFileSafely: first save makes no .bak", !File.Exists(savePath + ".bak"));
+    Check("SaveFileSafely: first save leaves no .tmp", !File.Exists(savePath + ".tmp"));
+
+    // 2. Second save: B replaces A, and A becomes the backup
+    MagPortCore.SaveFileSafely(savePath, saveB);
+    Check("SaveFileSafely: second save writes B", File.ReadAllBytes(savePath).SequenceEqual(saveB));
+    Check("SaveFileSafely: .bak holds A", File.Exists(savePath + ".bak") && File.ReadAllBytes(savePath + ".bak").SequenceEqual(saveA));
+    Check("SaveFileSafely: second save leaves no .tmp", !File.Exists(savePath + ".tmp"));
+
+    // 3. Third save: only the latest backup is kept
+    MagPortCore.SaveFileSafely(savePath, saveC);
+    Check("SaveFileSafely: .bak is updated to B", File.ReadAllBytes(savePath + ".bak").SequenceEqual(saveB));
+
+    // 4. Failed write: a folder is sitting on the .tmp path, so the write fails
+    Directory.CreateDirectory(savePath + ".tmp");
+    Check("SaveFileSafely: failed save shows RED NOTICE", SaveFailsWithRedNotice(savePath, saveA));
+    Check("SaveFileSafely: failed save keeps the original", File.ReadAllBytes(savePath).SequenceEqual(saveC));
+    Check("SaveFileSafely: failed save keeps the .bak", File.ReadAllBytes(savePath + ".bak").SequenceEqual(saveB));
+
+    // 5. The folder does not exist
+    string noFolder = Path.Combine(saveDir, "nowhere", "Test.magpass");
+    Check("SaveFileSafely: missing folder shows RED NOTICE", SaveFailsWithRedNotice(noFolder, saveA));
+}
+finally
+{
+    Directory.Delete(saveDir, true);
+}
+
+bool SaveFailsWithRedNotice(string path, byte[] bytes)
+{
+    try { MagPortCore.SaveFileSafely(path, bytes); return false; }
+    catch (Exception e) { return e is IOException && e.Message.Contains("RED NOTICE"); }
+}
 
 
 
