@@ -8,7 +8,7 @@
     MAGPORT LIBRARY: UNICORN (English comments)
     MagPort.cs
 
-    MagPass v0.1
+    MagPass for Unity & .NET v0.1
     by June Sugg
 
     Last updated on December 22, 2026
@@ -421,7 +421,7 @@ public static class MagPortCore
     /// <param name="data">Entire .magpass file bytes</param>
     /// <param name="h">Header object from ReadHeader</param>
     /// <param name="entry">A single entry object from the manifest</param>
-    public static byte[] ReadEntryData(byte[] data, Header h, JArray entry)
+    public static byte[] ReadEntryData(byte[] data, Header h, JObject entry)
     {
         //-------------------------------------------------------------------------------------------------------------------------------------
         // Get values from JObject entry
@@ -554,9 +554,10 @@ public static class MagPortCore
         {
             JArray oneGameEntries = (JArray)prop.Value["entries"]!;
 
-            foreach (JArray entry in oneGameEntries)
+            foreach (JObject entry in oneGameEntries)
             {
                 byte[] extracted = MagPortCore.ReadEntryData(data, h, entry);
+                
             }
 
             /*

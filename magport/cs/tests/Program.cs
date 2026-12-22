@@ -21,7 +21,7 @@ Check("ParseManifest: format", (string)j["format"]! == "magpass");
 JObject games = (JObject)j["games"]!;
 foreach (JProperty game in games.Properties())
 {
-    foreach (JArray entry in (JArray)game.Value["entries"]!)
+    foreach (JObject entry in (JArray)game.Value["entries"]!)
     {
         byte[] bytes = MagPortCore.ReadEntryData(data, h, entry);
         Check($"ReadEntryData: {game.Name}/{entry["path"]}", bytes.Length == (int)entry["size"]!);
@@ -54,7 +54,7 @@ Check("Pack: header and manifest readable", (string)pj["format"]! == "magpass");
 bool allSame = true;
 foreach (JProperty game in ((JObject)pj["games"]!).Properties())
 {
-    foreach (JArray entry in (JArray)game.Value["entries"]!)
+    foreach (JObject entry in (JArray)game.Value["entries"]!)
     {
         byte[] fromPacked = MagPortCore.ReadEntryData(packed, ph, entry);
         byte[] fromOriginal = MagPortCore.ReadEntryData(data, h, entry);
@@ -82,7 +82,7 @@ foreach (string section in new[] { "reserved", "games" })
     {
         var newEntries = new JArray();
 
-        foreach (JArray entry in (JArray)game.Value["entries"]!)
+        foreach (JObject entry in (JArray)game.Value["entries"]!)
         {
             byte[] content = MagPortCore.ReadEntryData(data, h, entry);
             JObject card = MagPortCore.AppendEntry(ms, (string)entry["path"]!, content);
