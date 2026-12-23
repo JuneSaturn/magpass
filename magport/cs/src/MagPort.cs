@@ -17,20 +17,23 @@
 
 using System;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 //--------------------------------------------------------------------------------------------------------------------------------------------------
 
-// Class for handling MagPass file operations
+/// <summary>
+/// Class for handling MagPass file operations
+/// </summary>
 public static class MagPort
 {
     // loggedInMagPasses[0] is the 1P (index 0 = player 1, index 1 = player 2, null = empty)
     public static MagPass?[] loggedInMagPasses = new MagPass?[4];
-    
+
     //----------------------------------------------------------------------------------------------------------------------------------------------
-    
+
     /// <summary>
     /// Save an entire .magpass file
     /// </summary>
@@ -45,22 +48,28 @@ public static class MagPort
     /// </summary>
     public static void SaveGameData(byte[] gameName)
     {
-        
+
     }
 
     //----------------------------------------------------------------------------------------------------------------------------------------------
-    
+
     /// <summary>
     /// Load a local MagPass file and get it ready to read
     /// </summary>
     public static MagPass LoadMagPass(string filePath)
     {
-        // Load the .magpass file into a byte array
+        // 1. Load the .magpass file into a byte array
         byte[] data = File.ReadAllBytes(filePath);
 
-        Header h = MagPortCore.ReadHeader(data);
+        // 2. Create a header object from the data
+        Header header = MagPortCore.ReadHeader(data);
 
-        throw new NotImplementedException();
+        // 3. Extract the manifest from the data and header and parse it into a JObject
+        JObject manifest = MagPortCore.ParseManifest(MagPortCore.ReadManifest(data, header));
+        
+        MagPass loadedMagPass = new MagPass(filePath, data, header, manifest);
+
+        return loadedMagPass;
     }
 
 
@@ -69,7 +78,7 @@ public static class MagPort
     /// </summary>
     public static void LoadGameData(byte[] gameName)
     {
-        
+
     }
 
     //----------------------------------------------------------------------------------------------------------------------------------------------
@@ -78,7 +87,7 @@ public static class MagPort
     /// Set the display name of a MagPass
     /// </summary>
     /// <param name="filePath">Path to the .magpass file</param>
-    /// <param name="newName">New name string to replace</param>
+    /// <param name="newName">New name to replace the current one with</param>
     public static void SetName(string filePath, string newName)
     {
         byte[] data = File.ReadAllBytes(filePath);
@@ -89,13 +98,22 @@ public static class MagPort
 
 
     /// <summary>
-    /// Get the display name of a MagPass
+    /// Get the display name of the current MagPass
     /// </summary>
-    public static string GetName()
+    public static string GetName(MagPass magPass)
     {
-        string name = "NAME";
+        string name = "???";
+
+        string? extractedName = (string?)magPass.manifest["profile"]?["public"]?["displayName"];
+
+        if (extractedName != null)
+        {
+            name = extractedName;
+        }
+
         return name;
     }
+
 
     //----------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -115,11 +133,32 @@ public static class MagPort
 
 
     /// <summary>
-    /// Get the avatar of a MagPass
+    /// Get the avatar image of a MagPass
     /// </summary>
-    public static string GetAvatar(int mode)
+    public static string GetAvatarImage(int mode)
     {
         string avatar = "Avatar";
+        return avatar;
+    }
+
+
+    /// <summary>
+    /// Get the avatar ID of a MagPass
+    /// </summary>
+    public static string GetAvatarId(JObject manifest)
+    {
+        string avatar = "Avatar";
+        return avatar;
+    }
+
+
+    public static byte[] GetAvatarImageFromManifest(byte[] data, Header h, JObject manifest)
+    {
+        byte[] avatar;
+
+        JObject extractedPath = (JObject)manifest["profile"]!["public"]!["avatar"]!["image"]!;
+        avatar = MagPortCore.ReadEntryData(data, h, extractedPath);
+
         return avatar;
     }
 
@@ -135,7 +174,8 @@ public static class MagPort
         //File.WriteAllBytes(filePath, data);
         // MagPortCore.
         // MagPortCore.Pack();
-        MagPass newMagPass = new MagPass(filePath, name, avatarImage, version);
+
+        throw new NotImplementedException();
     }
 
     //----------------------------------------------------------------------------------------------------------------------------------------------
@@ -196,7 +236,7 @@ public static class MagPortCore
         }
 
         // 0x1A terminator
-        if (data[dataIdx + 7] != expectedTerminator) 
+        if (data[dataIdx + 7] != expectedTerminator)
         {
             throw new ArgumentException($"{Interpol.RedNotice()} Invalid header terminator.");
         }
@@ -223,7 +263,7 @@ public static class MagPortCore
         ushort minorVer = (ushort)(data[dataIdx + 2] | data[dataIdx + 3] << 8);
 
         // Debug output
-        string version = $"{majorVer}.{minorVer}"; 
+        string version = $"{majorVer}.{minorVer}";
         Console.WriteLine($"This MagPass version detected: {version}");
 
 
@@ -234,7 +274,7 @@ public static class MagPortCore
         dataIdx = 12;
 
         // Check the flags; 0 is the only supported flag in this release
-        for (int i=0; i < 4; i++)
+        for (int i = 0; i < 4; i++)
         {
             if (data[dataIdx + i] != 0x00)
             {
@@ -251,7 +291,7 @@ public static class MagPortCore
         dataIdx = 16;
 
         // Check the length of the manifest
-        uint manifestLength = (uint)(data[dataIdx] | data [dataIdx + 1] << 8 | data[dataIdx + 2] << 16 | data[dataIdx + 3] << 24);
+        uint manifestLength = (uint)(data[dataIdx] | data[dataIdx + 1] << 8 | data[dataIdx + 2] << 16 | data[dataIdx + 3] << 24);
 
         // Cast to long to ensure the addition is done in long arithmetic to prevent overflow
         if (manifestLength + (long)headerLength > data.Length)
@@ -312,7 +352,7 @@ public static class MagPortCore
         }
         header[7] = terminator;
 
-    
+
         //------------------------------------------------------------------------------------------------------------------------------------------
         // Write the version
         //------------------------------------------------------------------------------------------------------------------------------------------
@@ -335,10 +375,10 @@ public static class MagPortCore
         // Write the length of the manifest
         //------------------------------------------------------------------------------------------------------------------------------------------
         header[16] = (byte)(manifestLength & 0xFF); // Keep only the rightmost (lowest) byte
-        for(int i = 0; i < 3; i++)
+        for (int i = 0; i < 3; i++)
         {
             // Shift the next byte down and store it
-            header[17+i] = (byte)((manifestLength >> 8 * (i+1)));
+            header[17 + i] = (byte)((manifestLength >> 8 * (i + 1)));
         }
 
 
@@ -346,10 +386,10 @@ public static class MagPortCore
         // Write CRC-32
         //------------------------------------------------------------------------------------------------------------------------------------------
         header[20] = (byte)(crc32 & 0xFF); // Keep only the rightmost (lowest) byte
-        for(int i = 0; i < 3; i++)
+        for (int i = 0; i < 3; i++)
         {
             // Shift the next byte down and store it
-            header[21+i] = (byte)((crc32 >> 8 * (i+1)));
+            header[21 + i] = (byte)((crc32 >> 8 * (i + 1)));
         }
 
 
@@ -399,7 +439,7 @@ public static class MagPortCore
         {
             j = JObject.Parse(text);
         }
-        catch(JsonReaderException e)
+        catch (JsonReaderException e)
         {
             throw new ArgumentException($"{Interpol.RedNotice()} JSON Reader Exception ({e.Message})");
         }
@@ -415,12 +455,12 @@ public static class MagPortCore
 
 
         return j;
-    } 
+    }
 
     //----------------------------------------------------------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// Read offset, size, and crc32 from entry to load actual data
+    /// Read offset, size, and CRC-32(crc32) from entry to load actual data
     /// </summary>
     /// <param name="data">Entire .magpass file bytes</param>
     /// <param name="h">Header from ReadHeader</param>
@@ -532,7 +572,7 @@ public static class MagPortCore
         * {} = JObject ("key: value" pairs)   [] = JArray (list)
         * See fixtures/structure.txt (repo root) for the full manifest structure
         */
-        
+
 
         //------------------------------------------------------------------------------------------------------------------------------------------
         // HANDLE THE PROFILE
@@ -540,7 +580,7 @@ public static class MagPortCore
         //------------------------------------------------------------------------------------------------------------------------------------------
         // Cast this to JObject explicitly because the indexer (manifest[...]) returns JToken that could be any JSON value.
         // It won't compile without the cast
-        JObject profileManifest = (JObject)manifest["profile"]!; 
+        JObject profileManifest = (JObject)manifest["profile"]!;
 
         // If the avatar image is null, there is no image in the data. Otherwise avatarImgEntry holds it as JObject
         if (profileManifest["public"]!["avatar"]!["image"] is JObject avatarImgEntry)
@@ -612,7 +652,7 @@ public static class MagPortCore
         //------------------------------------------------------------------------------------------------------------------------------------------
         byte[] header = WriteHeader(manifestLength, crc32);
 
-        
+
         //------------------------------------------------------------------------------------------------------------------------------------------
         // Initialize the necessary variables
         //------------------------------------------------------------------------------------------------------------------------------------------
@@ -644,7 +684,7 @@ public static class MagPortCore
     {
         string tempPath = filePath + ".tmp"; // ../../Example.magpass.tmp
         string backupPath = filePath + ".bak"; // ../../Example.magpass.bak
-            
+
         try
         {
             // Use tempPath instead of filePath to ensure a safe save
