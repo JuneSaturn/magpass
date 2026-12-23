@@ -17,6 +17,7 @@
 
 using System;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json;
@@ -101,12 +102,28 @@ public static class MagPort
     /// </summary>
     /// <param name="filePath">Path to the .magpass file</param>
     /// <param name="newName">New name to replace the current one with</param>
-    public static void SetName(string filePath, string newName)
+    public static void SetName(string newName, MagPass magPass)
     {
-        byte[] data = File.ReadAllBytes(filePath);
+        
+        if (newName == null)
+        {
+            throw new ArgumentException($"{Interpol.RedNotice()} The new name is null.");
+        }
 
-        // Save the updated MagPass file
-        File.WriteAllBytes(filePath, data);
+        // If the new name contains any control char, it must be refused
+        if (newName.Any(char.IsControl))
+        {
+            throw new ArgumentException($"{Interpol.RedNotice()} The new name has some denied characters.");
+        }
+
+        if (newName.Length < 1 || newName.Length > 32)
+        {
+            throw new ArgumentException($"{Interpol.RedNotice()} The new name must be 1 to 32 characters long.");
+        }
+
+        // Trim the edge of newName
+        newName = newName.Trim();
+        magPass.manifest["profile"]!["public"]!["displayName"] = newName;
     }
 
 
