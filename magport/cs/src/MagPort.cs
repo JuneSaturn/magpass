@@ -110,7 +110,7 @@ public static class MagPort
         {
             throw new ArgumentException($"{Interpol.RedNotice()} The new name is null.");
         }
-        
+
         // Trim the edge of newName
         newName = newName.Trim();
 
@@ -154,15 +154,24 @@ public static class MagPort
     /// <summary>
     /// Set the avatar of the current MagPass
     /// </summary>
-    /// <param name="filePath">Path to the .magpass file</param>
-    /// <param name="newAvatar">Image file to replace</param>
-    public static void SetAvatar(string filePath, byte[] newAvatar)
+    /// <param name="newAvatarImage">New avatar image to replace the current one with</param>
+    /// <param name="magPass">MagPass object</param>
+    public static void SetAvatar(byte[] newAvatarImage, MagPass magPass)
     {
-        // Load the MagPass file into a byte array
-        byte[] data = File.ReadAllBytes(filePath);
+        // Get values from the manifest
+        string path;
+        long offset;
+        int size;
+        string crcToCompare;
 
-        // Save the updated MagPass file
-        File.WriteAllBytes(filePath, data);
+        // Useless?
+        path = (string)magPass.manifest["profile"]!["public"]!["avatar"]!["image"]!["path"]!;
+        offset = (long)magPass.manifest["profile"]!["public"]!["avatar"]!["image"]!["offset"]!;
+        size = (int)magPass.manifest["profile"]!["public"]!["avatar"]!["image"]!["size"]!;
+        crcToCompare = (string)magPass.manifest["profile"]!["public"]!["avatar"]!["image"]!["crc32"]!;
+
+        byte[] extractedImgData = MagPortCore.ReadEntryData(magPass.data, magPass.header, (JObject)magPass.manifest["profile"]!["public"]!["avatar"]!["image"]!);
+        
     }
 
 
