@@ -8,8 +8,10 @@
     MAGPORT LIBRARY: UNICORN (English comments)
     Interpol.cs
 
-    MagPass v0.1
+    MagPass for Unity & .NET v0.1
     by June Sugg
+
+    Last updated on December 23, 2026
 
 --------------------------------------------------------------------------------------------*/
 
@@ -27,4 +29,6 @@ public static class Interpol
     {
         return "\u001b[34m[i] BLUE NOTICE from INTERPOL: \u001b[0m";
     }
+
+    
 }
