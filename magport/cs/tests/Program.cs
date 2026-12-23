@@ -139,6 +139,54 @@ bool SaveFailsWithRedNotice(string path, byte[] bytes)
 }
 
 
+// 9. LoadMagPass & SaveMagPass (runs on a copy in a temporary folder, never touches the fixture)
+string passDir = Path.Combine(Path.GetTempPath(), "MagPortTester_" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(passDir);
+
+try
+{
+    string passPath = Path.Combine(passDir, "June.magpass");
+    File.Copy(Path.Combine("..", "..", "..", "fixtures", "June.magpass"), passPath);
+    byte[] passBytes = File.ReadAllBytes(passPath);
+
+    // 1. Load
+    MagPass loadedPass = MagPort.LoadMagPass(passPath);
+    Check("LoadMagPass: reads the display name", MagPort.GetName(loadedPass) == "June");
+    Check("LoadMagPass: does not change the file", File.ReadAllBytes(passPath).SequenceEqual(passBytes));
+
+    // 2. Load must reject broken files
+    string brokenPath = Path.Combine(passDir, "Broken.magpass");
+
+    byte[] brokenManifest = (byte[])passBytes.Clone();
+    brokenManifest[40] ^= 0xFF;   // damage one byte inside the manifest
+    File.WriteAllBytes(brokenPath, brokenManifest);
+    Check("LoadMagPass: rejects a corrupted manifest", Throws(() => MagPort.LoadMagPass(brokenPath)));
+
+    File.WriteAllBytes(brokenPath, new byte[] { 1, 2, 3 });
+    Check("LoadMagPass: rejects a file that is not a MagPass", Throws(() => MagPort.LoadMagPass(brokenPath)));
+
+    // 3. Save without changes: the file must stay identical
+    MagPort.SaveMagPass(passPath, loadedPass);
+    Check("SaveMagPass: unchanged pass stays identical", File.ReadAllBytes(passPath).SequenceEqual(passBytes));
+    Check("SaveMagPass: leaves a .bak", File.Exists(passPath + ".bak"));
+    Check("SaveMagPass: leaves no .tmp", !File.Exists(passPath + ".tmp"));
+
+    // 4. Save the same object again: data, header and manifest must still match each other
+    MagPort.SaveMagPass(passPath, loadedPass);
+    Check("SaveMagPass: can save twice in a row", File.ReadAllBytes(passPath).SequenceEqual(passBytes));
+
+    // 5. Save to a new path, then load it back
+    string copyPath = Path.Combine(passDir, "Copy.magpass");
+    MagPort.SaveMagPass(copyPath, loadedPass);
+    Check("SaveMagPass: saves to a new path", File.ReadAllBytes(copyPath).SequenceEqual(passBytes));
+    Check("SaveMagPass: saved file loads again", MagPort.GetName(MagPort.LoadMagPass(copyPath)) == "June");
+}
+finally
+{
+    Directory.Delete(passDir, true);
+}
+
+
 
 
 
