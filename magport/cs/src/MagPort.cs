@@ -37,9 +37,22 @@ public static class MagPort
     /// <summary>
     /// Save an entire .magpass file
     /// </summary>
+    /// <param name="filePath">Path where a .magpass file exists</param>
+    /// <param name="magPass">MagPass object</param>
     public static void SaveMagPass(string filePath, MagPass magPass)
     {
-        throw new NotImplementedException();
+        JObject manifestCopied = (JObject)magPass.manifest.DeepClone();
+
+        byte[] dataSection = MagPortCore.ConstructDataSection(manifestCopied, magPass.data, magPass.header);
+        byte[] packedMagPass = MagPortCore.Pack(manifestCopied, dataSection);
+
+        // Save the packed file
+        MagPortCore.SaveFileSafely(filePath, packedMagPass);
+
+        // Update the MagPass object to match the saved file
+        magPass.data = packedMagPass;
+        magPass.header = MagPortCore.ReadHeader(packedMagPass);
+        magPass.manifest = manifestCopied;
     }
 
 
@@ -331,11 +344,7 @@ public static class MagPortCore
         // Initialize the header buffer
         byte[] header = new byte[headerLength];
 
-
-        //------------------------------------------------------------------------------------------------------------------------------------------
-        // Write the magic number
-        //------------------------------------------------------------------------------------------------------------------------------------------
-        // The magic number is "MAGPASS" followed by 0x1A (terminator)
+        // Write the magic number; The magic number is "MAGPASS" followed by 0x1A (terminator)
         byte[] magicNumber = new byte[] { 0x4D, 0x41, 0x47, 0x50, 0x41, 0x53, 0x53 };
         byte terminator = 0x1A;
 
@@ -346,10 +355,7 @@ public static class MagPortCore
         }
         header[7] = terminator;
 
-
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Write the version
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Major
         header[8] = 0x00;
         header[9] = 0x00;
@@ -358,16 +364,10 @@ public static class MagPortCore
         header[10] = 0x01;
         header[11] = 0x00;
 
-
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Write the flags
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Nothing to write: flags are all 0 in v0.1 (already zeroed by new byte[32])
 
-
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Write the length of the manifest
-        //------------------------------------------------------------------------------------------------------------------------------------------
         header[16] = (byte)(manifestLength & 0xFF); // Keep only the rightmost (lowest) byte
         for (int i = 0; i < 3; i++)
         {
@@ -375,10 +375,7 @@ public static class MagPortCore
             header[17 + i] = (byte)((manifestLength >> 8 * (i + 1)));
         }
 
-
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Write CRC-32
-        //------------------------------------------------------------------------------------------------------------------------------------------
         header[20] = (byte)(crc32 & 0xFF); // Keep only the rightmost (lowest) byte
         for (int i = 0; i < 3; i++)
         {
@@ -386,12 +383,8 @@ public static class MagPortCore
             header[21 + i] = (byte)((crc32 >> 8 * (i + 1)));
         }
 
-
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Write the reserved space
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Reserved bytes must be 0 (already zeroed by new byte[32])
-
 
         return header;
     }
@@ -461,9 +454,7 @@ public static class MagPortCore
     /// <param name="entry">A single entry object from the manifest</param>
     public static byte[] ReadEntryData(byte[] data, Header h, JObject entry)
     {
-        //------------------------------------------------------------------------------------------------------------------------------------------
-        // Get values from JObject entry
-        //------------------------------------------------------------------------------------------------------------------------------------------
+        // Get values from the entry
         long offset;
         int size;
         string crcToCompare;
@@ -481,35 +472,25 @@ public static class MagPortCore
 
         long start = headerLength + h.manifestLength + offset;
 
-
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Make sure the entry stays inside the file
-        //------------------------------------------------------------------------------------------------------------------------------------------
         if ((start + (long)size) > data.Length)
         {
             throw new ArgumentException($"{Interpol.RedNotice()} Entry data goes past the end of the file.");
         }
 
-
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Copy data to the byte array result
-        //------------------------------------------------------------------------------------------------------------------------------------------
         byte[] result = new byte[size];
         for (long i = 0; i < size; i++)
         {
             result[i] = data[start + i];
         }
 
-
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Calculate CRC32 and verify it
-        //------------------------------------------------------------------------------------------------------------------------------------------
         uint crc32 = CalculateCRC32(data, (int)start, (int)(size));
         if (crc32.ToString("X8") != crcToCompare)
         {
             throw new ArgumentException($"{Interpol.RedNotice()} Invalid CRC-32 result.");
         }
-
 
         return result;
     }
@@ -626,43 +607,28 @@ public static class MagPortCore
     /// <returns>Entire .magpass file bytes</returns>
     public static byte[] Pack(JObject manifest, byte[] dataSection)
     {
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Convert the JObject manifest into a byte array
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // 1. Object -> String | 2. String -> Bytes
         string manifestStr = manifest.ToString(Formatting.Indented);
         byte[] manifestBytes = Encoding.UTF8.GetBytes(manifestStr);
 
-
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Calculate the CRC-32 of the manifest
-        //------------------------------------------------------------------------------------------------------------------------------------------
         uint manifestLength = (uint)manifestBytes.Length;
         uint crc32 = CalculateCRC32(manifestBytes, 0, (int)manifestLength);
 
-
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Create the header
-        //------------------------------------------------------------------------------------------------------------------------------------------
         byte[] header = WriteHeader(manifestLength, crc32);
 
-
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Initialize the necessary variables
-        //------------------------------------------------------------------------------------------------------------------------------------------
         byte[] pack = new byte[header.Length + manifestBytes.Length + dataSection.Length];
 
         int manifestStart = header.Length;
         int dataStart = header.Length + manifestBytes.Length;
 
-
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Copy to the pack array
-        //------------------------------------------------------------------------------------------------------------------------------------------
         Array.Copy(header, 0, pack, 0, header.Length);
         Array.Copy(manifestBytes, 0, pack, manifestStart, manifestBytes.Length);
         Array.Copy(dataSection, 0, pack, dataStart, dataSection.Length);
-
 
         return pack;
     }
