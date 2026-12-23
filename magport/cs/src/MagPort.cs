@@ -18,6 +18,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json;
@@ -100,15 +101,18 @@ public static class MagPort
     /// <summary>
     /// Set the display name of a MagPass
     /// </summary>
-    /// <param name="filePath">Path to the .magpass file</param>
     /// <param name="newName">New name to replace the current one with</param>
+    /// <param name="magPass">MagPass object</param>
     public static void SetName(string newName, MagPass magPass)
     {
-        
+        // Check if the new name is null and then throw an exception
         if (newName == null)
         {
             throw new ArgumentException($"{Interpol.RedNotice()} The new name is null.");
         }
+        
+        // Trim the edge of newName
+        newName = newName.Trim();
 
         // If the new name contains any control char, it must be refused
         if (newName.Any(char.IsControl))
@@ -116,13 +120,13 @@ public static class MagPort
             throw new ArgumentException($"{Interpol.RedNotice()} The new name has some denied characters.");
         }
 
-        if (newName.Length < 1 || newName.Length > 32)
+        // If the new name's length crossed the limit, it must be refused
+        int nameLength = new StringInfo(newName).LengthInTextElements;
+        if (nameLength < 1 || nameLength > 32)
         {
             throw new ArgumentException($"{Interpol.RedNotice()} The new name must be 1 to 32 characters long.");
         }
 
-        // Trim the edge of newName
-        newName = newName.Trim();
         magPass.manifest["profile"]!["public"]!["displayName"] = newName;
     }
 
@@ -243,9 +247,7 @@ public static class MagPortCore
         }
 
 
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Check the magic number in the header
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // The magic number is "MAGPASS" followed by 0x1A
         byte[] magicNumber = new byte[] { 0x4D, 0x41, 0x47, 0x50, 0x41, 0x53, 0x53 };
         byte expectedTerminator = 0x1A;
@@ -269,9 +271,7 @@ public static class MagPortCore
         Console.WriteLine($"Signature detected");
 
 
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Check the version number in the header
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Move to byte 8
         dataIdx = 8;
 
@@ -291,9 +291,7 @@ public static class MagPortCore
         Console.WriteLine($"This MagPass version detected: {version}");
 
 
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Check the flags in the header; 0 is default in this version
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Move to byte 12
         dataIdx = 12;
 
@@ -307,10 +305,7 @@ public static class MagPortCore
         }
 
 
-        //------------------------------------------------------------------------------------------------------------------------------------------
         // Check the length of the manifest in the header
-        //------------------------------------------------------------------------------------------------------------------------------------------
-
         // Move to byte 16
         dataIdx = 16;
 

@@ -187,6 +187,56 @@ finally
 }
 
 
+// 10. SetName (rename -> save -> load, on a copy in a temporary folder)
+string nameDir = Path.Combine(Path.GetTempPath(), "MagPortTester_" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(nameDir);
+
+try
+{
+    string namePath = Path.Combine(nameDir, "June.magpass");
+    File.Copy(Path.Combine("..", "..", "..", "fixtures", "June.magpass"), namePath);
+    byte[] nameBytes = File.ReadAllBytes(namePath);
+    MagPass namedPass = MagPort.LoadMagPass(namePath);
+
+    // 1. Rename in memory only: the file must not change yet
+    MagPort.SetName("준석 👍", namedPass);
+    Check("SetName: changes the name in memory", MagPort.GetName(namedPass) == "준석 👍");
+    Check("SetName: does not touch the file", File.ReadAllBytes(namePath).SequenceEqual(nameBytes));
+
+    // 2. Save and load it back
+    MagPort.SaveMagPass(namePath, namedPass);
+    byte[] renamedBytes = File.ReadAllBytes(namePath);
+    Check("SetName: new name survives save and load", MagPort.GetName(MagPort.LoadMagPass(namePath)) == "준석 👍");
+    Check("SetName: file size changed with the name", renamedBytes.Length != nameBytes.Length);
+
+    // The data section is the last 1,480 B of the fixture and must stay the same
+    Check("SetName: avatar and game data survive", renamedBytes.TakeLast(1480).SequenceEqual(nameBytes.TakeLast(1480)));
+
+    // 3. Change it back: the file must return to the original bytes
+    MagPort.SetName("June", namedPass);
+    MagPort.SaveMagPass(namePath, namedPass);
+    Check("SetName: renaming back restores the original file", File.ReadAllBytes(namePath).SequenceEqual(nameBytes));
+
+    // 4. Allowed names
+    MagPort.SetName("  June  ", namedPass);
+    Check("SetName: trims spaces", MagPort.GetName(namedPass) == "June");
+    Check("SetName: accepts 1 character", !Throws(() => MagPort.SetName("J", namedPass)));
+    Check("SetName: accepts 32 characters", !Throws(() => MagPort.SetName(new string('a', 32), namedPass)));
+    Check("SetName: accepts 32 emojis", !Throws(() => MagPort.SetName(string.Concat(Enumerable.Repeat("👍", 32)), namedPass)));
+
+    // 5. Refused names must leave the current name alone
+    MagPort.SetName("June", namedPass);
+    Check("SetName: refuses null", Throws(() => MagPort.SetName(null!, namedPass)));
+    Check("SetName: refuses an empty name", Throws(() => MagPort.SetName("", namedPass)));
+    Check("SetName: refuses spaces only", Throws(() => MagPort.SetName("   ", namedPass)));
+    Check("SetName: refuses 33 characters", Throws(() => MagPort.SetName(new string('a', 33), namedPass)));
+    Check("SetName: refuses a line break", Throws(() => MagPort.SetName("Ju\nne", namedPass)));
+    Check("SetName: refused names keep the old name", MagPort.GetName(namedPass) == "June");
+}
+finally
+{
+    Directory.Delete(nameDir, true);
+}
 
 
 
