@@ -63,15 +63,11 @@ enum DateFormat
 /// </summary>
 public class MagPass
 {
-    string filePath;
-    string displayName;
-    byte[] avatarImage;
-    uint avatarImageId;
-    string version;
-    public uint length;
+    public string filePath;
+    public byte[] data;
+    public Header header;
+    public JObject manifest;
 
-    bool changeDetected;
-    JObject manifest;
 
     struct PrivacyInfo
     {
@@ -104,14 +100,14 @@ public class MagPass
     /// Constructor
     /// </summary>
     /// <param name="filePath"></param>
-    /// <param name="name"></param>
-    /// <param name="avatarImage"></param>
-    /// <param name="version"></param>
-    public MagPass(string filePath, string name, byte[] avatarImage, string version)
+    /// <param name="data"></param>
+    /// <param name="header"></param>
+    /// <param name="manifest"></param>
+    public MagPass(string filePath, byte[] data, Header header, JObject manifest)
     {
         this.filePath = filePath;
-        this.displayName = name;
-        this.avatarImage = avatarImage;
-        this.version = version;
+        this.data = data;
+        this.header = header;
+        this.manifest = manifest;
     }
 }
