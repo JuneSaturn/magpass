@@ -11,7 +11,7 @@
     MagPass for Unity & .NET v0.1
     by June Sugg
 
-    Last updated on December 22, 2026
+    Last updated on December 23, 2026
 
 --------------------------------------------------------------------------------------------------------------------------------------------------*/
 
@@ -41,7 +41,7 @@ public static class MagPort
 
 
     /// <summary>
-    /// Save a single game data
+    /// Save game data for a single game
     /// </summary>
     public static void SaveGameData(byte[] gameName)
     {
@@ -53,15 +53,19 @@ public static class MagPort
     /// <summary>
     /// Load a local MagPass file and get it ready to read
     /// </summary>
-    public static void LoadMagPass(string filePath)
+    public static MagPass LoadMagPass(string filePath)
     {
-        // Load the MagPass file into a byte array
+        // Load the .magpass file into a byte array
         byte[] data = File.ReadAllBytes(filePath);
+
+        Header h = MagPortCore.ReadHeader(data);
+
+        throw new NotImplementedException();
     }
 
 
     /// <summary>
-    /// Load a single game data
+    /// Load game data for a single game
     /// </summary>
     public static void LoadGameData(byte[] gameName)
     {
@@ -74,7 +78,7 @@ public static class MagPort
     /// Set the display name of a MagPass
     /// </summary>
     /// <param name="filePath">Path to the .magpass file</param>
-    /// <param name="newName"></param>
+    /// <param name="newName">New name string to replace</param>
     public static void SetName(string filePath, string newName)
     {
         byte[] data = File.ReadAllBytes(filePath);
@@ -249,7 +253,7 @@ public static class MagPortCore
         // Check the length of the manifest
         uint manifestLength = (uint)(data[dataIdx] | data [dataIdx + 1] << 8 | data[dataIdx + 2] << 16 | data[dataIdx + 3] << 24);
 
-        // Use L to ensure the addition is done in long arithmetic to prevent overflow
+        // Cast to long to ensure the addition is done in long arithmetic to prevent overflow
         if (manifestLength + (long)headerLength > data.Length)
         {
             throw new ArgumentException($"{Interpol.RedNotice()} The length of the manifest in header is larger than the actual data length.");
@@ -363,6 +367,8 @@ public static class MagPortCore
     /// <summary>
     /// Check the manifest CRC-32 and decode it as a UTF-8 string
     /// </summary>
+    /// <param name="data"></param>
+    /// <param name="h">Header from ReadHeader</param>
     public static string ReadManifest(byte[] data, Header h)
     {
         uint crc32;
@@ -417,7 +423,7 @@ public static class MagPortCore
     /// Read offset, size, and crc32 from entry to load actual data
     /// </summary>
     /// <param name="data">Entire .magpass file bytes</param>
-    /// <param name="h">Header object from ReadHeader</param>
+    /// <param name="h">Header from ReadHeader</param>
     /// <param name="entry">A single entry object from the manifest</param>
     public static byte[] ReadEntryData(byte[] data, Header h, JObject entry)
     {
@@ -499,11 +505,11 @@ public static class MagPortCore
     //----------------------------------------------------------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// Construct the data section by appending every entry data.
+    /// Construct the data section by appending all entry data
     /// </summary>
     /// <param name="manifest">Manifest to update in place with new offsets and CRCs. Pass a deep copy to keep the original</param>
     /// <param name="data">Entire .magpass file bytes</param>
-    /// <param name="h">Header object from ReadHeader</param>
+    /// <param name="h">Header from ReadHeader</param>
     public static byte[] ConstructDataSection(JObject manifest, byte[] data, Header h)
     {
         //------------------------------------------------------------------------------------------------------------------------------------------
@@ -587,7 +593,7 @@ public static class MagPortCore
     public static byte[] Pack(JObject manifest, byte[] dataSection)
     {
         //------------------------------------------------------------------------------------------------------------------------------------------
-        // Convert JObject manifest into a byte array
+        // Convert the JObject manifest into a byte array
         //------------------------------------------------------------------------------------------------------------------------------------------
         // 1. Object -> String | 2. String -> Bytes
         string manifestStr = manifest.ToString(Formatting.Indented);
@@ -595,7 +601,7 @@ public static class MagPortCore
 
 
         //------------------------------------------------------------------------------------------------------------------------------------------
-        // Calculate the CRC-32 of data
+        // Calculate the CRC-32 of the manifest
         //------------------------------------------------------------------------------------------------------------------------------------------
         uint manifestLength = (uint)manifestBytes.Length;
         uint crc32 = CalculateCRC32(manifestBytes, 0, (int)manifestLength);
@@ -608,7 +614,7 @@ public static class MagPortCore
 
         
         //------------------------------------------------------------------------------------------------------------------------------------------
-        // Initiate the necessary variables
+        // Initialize the necessary variables
         //------------------------------------------------------------------------------------------------------------------------------------------
         byte[] pack = new byte[header.Length + manifestBytes.Length + dataSection.Length];
 
@@ -650,7 +656,7 @@ public static class MagPortCore
 
             if (File.Exists(filePath))
             {
-                // Replace the original file with the .tmp file and remove it
+                // Replace the original file with the .tmp file and keep the original as .bak
                 File.Replace(tempPath, filePath, backupPath);
             }
             else

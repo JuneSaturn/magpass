@@ -8,14 +8,15 @@
     MAGPORT LIBRARY: UNICORN (English comments)
     MagPass.cs
 
-    MagPass v0.1
+    MagPass for Unity & .NET v0.1
     by June Sugg
 
-    Last updated on December 22, 2026
+    Last updated on December 23, 2026
 
 --------------------------------------------------------------------------------------------*/
 
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 //--------------------------------------------------------------------------------------------
 
@@ -70,6 +71,7 @@ public class MagPass
     public uint length;
 
     bool changeDetected;
+    JObject manifest;
 
     struct PrivacyInfo
     {
@@ -88,7 +90,7 @@ public class MagPass
 
     struct Settings
     {
-        // byte[0] = first language
+        // language[0] = first language
         byte[] languages;
 
         // DMY, MDY or YMD
