@@ -118,7 +118,7 @@ public static class MagPort
     //----------------------------------------------------------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// Set the avatar of a MagPass
+    /// Set the avatar of the current MagPass
     /// </summary>
     /// <param name="filePath">Path to the .magpass file</param>
     /// <param name="newAvatar">Image file to replace</param>
@@ -133,32 +133,26 @@ public static class MagPort
 
 
     /// <summary>
-    /// Get the avatar image of a MagPass
+    /// Get the avatar image of the current MagPass
     /// </summary>
-    public static string GetAvatarImage(int mode)
-    {
-        string avatar = "Avatar";
-        return avatar;
-    }
-
-
-    /// <summary>
-    /// Get the avatar ID of a MagPass
-    /// </summary>
-    public static string GetAvatarId(JObject manifest)
-    {
-        string avatar = "Avatar";
-        return avatar;
-    }
-
-
-    public static byte[] GetAvatarImageFromManifest(byte[] data, Header h, JObject manifest)
+    public static byte[] GetAvatarImage(byte[] data, Header h, JObject manifest)
     {
         byte[] avatar;
 
         JObject extractedPath = (JObject)manifest["profile"]!["public"]!["avatar"]!["image"]!;
         avatar = MagPortCore.ReadEntryData(data, h, extractedPath);
 
+        return avatar;
+    }
+
+
+    /// <summary>
+    /// Get the avatar ID of the current MagPass
+    /// </summary>
+    public static string GetAvatarId(JObject manifest)
+    {
+        // TODO: Implement this function
+        string avatar = "Avatar";
         return avatar;
     }
 
