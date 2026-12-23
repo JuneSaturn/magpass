@@ -7,7 +7,6 @@ import { Button, VerticalBox } from "std-widgets.slint";
 
 export { AppState, GameInfo, Page, GameDetailView }
 
-// Profile Picture
 component ProfilePicture inherits Rectangle {
     in-out property <image> profile-image;
     in property <length> size: 48px;
@@ -32,10 +31,9 @@ component ProfilePicture inherits Rectangle {
     }
 }
 
-// Game Card
 component GameCard inherits Rectangle {
     in property <GameInfo> game;
-    callback clicked(); // 카드가 눌렸다고 밖에 알리는 신호
+    callback clicked();
 
     width: 320px;
     height: 110px;
@@ -52,19 +50,17 @@ component GameCard inherits Rectangle {
         Text { text: @tr("Play time: {}", game.playtime); color: #000000; }
     }
 
-    // 카드 전체를 덮는 투명한 클릭 영역 (맨 마지막에 둬야 맨 위에 깔림)
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
 }
 
-// ── 화면 1: 라이브러리 ──────────────────────────
 component LibraryView inherits HorizontalLayout {
     in property <string> user-name;
     in property <image> profile-image;
     in property <[GameInfo]> games;
-    callback game-selected(int);        // 몇 번째 게임이 골라졌는지 알림
+    callback game-selected(int);
 
     padding: 16px;
     spacing: 12px;
@@ -96,7 +92,7 @@ export component AppWindow inherits Window {
         { title: "B", last-played: "2026-09-02", first-played: "2026-09-02", playtime: "3:00" },
     ];
     in-out property <Page> current-page: Page.library;
-    in-out property <int> selected-index: -1;   // -1 = 아직 아무것도 안 고름
+    in-out property <int> selected-index: -1;
 
     if root.current-page == Page.library: LibraryView {
         user-name: root.user-name;
