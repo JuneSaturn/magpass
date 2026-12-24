@@ -15,6 +15,7 @@
 
 --------------------------------------------------------------------------------------------*/
 
+using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -67,6 +68,7 @@ public class MagPass
     public byte[] data;
     public Header header;
     public JObject manifest;
+    public Dictionary<(string, string), byte[]> pendingData = new Dictionary<(string, string), byte[]>();
 
 
     struct PrivacyInfo

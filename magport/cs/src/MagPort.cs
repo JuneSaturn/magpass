@@ -19,6 +19,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Globalization;
+using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json;
@@ -158,20 +159,14 @@ public static class MagPort
     /// <param name="magPass">MagPass object</param>
     public static void SetAvatar(byte[] newAvatarImage, MagPass magPass)
     {
-        // Get values from the manifest
-        string path;
-        long offset;
-        int size;
-        string crcToCompare;
+        // Check if the new avatar image is null and then throw an exception
+        if (newAvatarImage == null || newAvatarImage.Length == 0)
+        {
+            throw new ArgumentException($"{Interpol.RedNotice()} The selected image is null.");
+        }
 
-        // Useless?
-        path = (string)magPass.manifest["profile"]!["public"]!["avatar"]!["image"]!["path"]!;
-        offset = (long)magPass.manifest["profile"]!["public"]!["avatar"]!["image"]!["offset"]!;
-        size = (int)magPass.manifest["profile"]!["public"]!["avatar"]!["image"]!["size"]!;
-        crcToCompare = (string)magPass.manifest["profile"]!["public"]!["avatar"]!["image"]!["crc32"]!;
+        magPass.pendingData[("profile", "avatar.png")] = newAvatarImage;
 
-        byte[] extractedImgData = MagPortCore.ReadEntryData(magPass.data, magPass.header, (JObject)magPass.manifest["profile"]!["public"]!["avatar"]!["image"]!);
-        
     }
 
 
@@ -181,7 +176,7 @@ public static class MagPort
     public static byte[] GetAvatarImage(byte[] data, Header h, JObject manifest)
     {
         byte[] avatar;
-
+        
         JObject extractedPath = (JObject)manifest["profile"]!["public"]!["avatar"]!["image"]!;
         avatar = MagPortCore.ReadEntryData(data, h, extractedPath);
 
@@ -192,11 +187,18 @@ public static class MagPort
     /// <summary>
     /// Get the avatar ID of the current MagPass
     /// </summary>
-    public static string GetAvatarId(JObject manifest)
+    public static string GetAvatarId(MagPass magPass)
     {
-        // TODO: Implement this function
-        string avatar = "Avatar";
-        return avatar;
+        string avatarId = "???";
+        
+        string? extracedAvatarId = (string?)magPass.manifest["profile"]?["public"]?["avatar"]?["id"];
+
+        if (extracedAvatarId != null)
+        {
+            avatarId = extracedAvatarId;
+        }
+
+        return avatarId;
     }
 
     //----------------------------------------------------------------------------------------------------------------------------------------------
