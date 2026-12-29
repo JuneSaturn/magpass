@@ -69,25 +69,36 @@ Console.WriteLine($"  manifest {h.manifestLength} B / {ph.manifestLength} B");
 Console.WriteLine($"  identical: {packed.SequenceEqual(data)}");
 
 
-// 7. ConstructDataSection (+ AppendEntryData)
-// ConstructDataSection: rebuild the data section and repack the whole file
-JObject rebuiltJ = (JObject)j.DeepClone();                 // safety copy (caller's job)
-byte[] newDataSection = MagPortCore.ConstructDataSection(rebuiltJ, data, h);
+// 7. ConstructDataSection (rebuild the data section and repack the whole file)
+string originalManifest = j.ToString();
+
+// Nothing pending: every byte comes from the old file, so the result must be identical
+var noPendingData = new Dictionary<(string, string), byte[]>();
+JObject rebuiltJ = (JObject)j.DeepClone();   // ConstructDataSection edits the manifest it receives
+byte[] newDataSection = MagPortCore.ConstructDataSection(rebuiltJ, data, h, noPendingData);
 byte[] rebuiltFile = MagPortCore.Pack(rebuiltJ, newDataSection);
 
-// Offsets are recomputed: avatar first (0), then TSC slot1 right after it (77)
-var avatarImg = rebuiltJ["profile"]!["public"]!["avatar"]!["image"]!;
-var tscFirst  = rebuiltJ["games"]!["me.junesaturn.theswordcinema"]!["entries"]![0]!;
-Check("ConstructDataSection: avatar offset is 0",          (long)avatarImg["offset"]! == 0);
-Check("ConstructDataSection: TSC slot1 offset is 77",      (long)tscFirst["offset"]! == 77);
-Check("ConstructDataSection: data section is 1,480 B",     newDataSection.Length == 1480);
+// The avatar comes first (0), then TSC slot1 right after it (77)
+JToken avatarImg = rebuiltJ["profile"]!["public"]!["avatar"]!["image"]!;
+JToken tscFirst = rebuiltJ["games"]!["me.junesaturn.theswordcinema"]!["entries"]![0]!;
+Check("ConstructDataSection: avatar offset is 0", (long)avatarImg["offset"]! == 0);
+Check("ConstructDataSection: TSC slot1 offset is 77", (long)tscFirst["offset"]! == 77);
+Check("ConstructDataSection: data section is 1,480 B", newDataSection.Length == 1480);
+Check("ConstructDataSection: rebuilt file identical", rebuiltFile.SequenceEqual(data));
 
-// Whole file must be byte-identical to the original
-Check("ConstructDataSection: rebuilt file length 6,316 B", rebuiltFile.Length == 6316);
-Check("ConstructDataSection: rebuilt file identical",      rebuiltFile.SequenceEqual(data));
+// A pending avatar (100 B): used instead of the old one (77 B), and the rest shifts by 23 B
+byte[] pendingAvatar = Enumerable.Repeat((byte)0xAB, 100).ToArray();
+var onePendingData = new Dictionary<(string, string), byte[]> { [("profile", "avatar.png")] = pendingAvatar };
+JObject pendingJ = (JObject)j.DeepClone();
+byte[] pendingSection = MagPortCore.ConstructDataSection(pendingJ, data, h, onePendingData);
 
-// The original manifest must stay untouched (DeepClone worked)
-Check("ConstructDataSection: original manifest unchanged", !ReferenceEquals(j, rebuiltJ) && JToken.DeepEquals(j, rebuiltJ));
+JToken pendingFirst = pendingJ["games"]!["me.junesaturn.theswordcinema"]!["entries"]![0]!;
+Check("ConstructDataSection: uses the pending avatar", pendingSection.Take(100).SequenceEqual(pendingAvatar));
+Check("ConstructDataSection: TSC slot1 offset moves to 100", (long)pendingFirst["offset"]! == 100);
+Check("ConstructDataSection: game data stays the same", pendingSection.Skip(100).SequenceEqual(newDataSection.Skip(77)));
+
+// Only the copies were edited
+Check("ConstructDataSection: original manifest unchanged", j.ToString() == originalManifest);
 
 
 // 8. SaveFileSafely
@@ -190,46 +201,93 @@ finally
 // 10. SetName (rename -> save -> load, on a copy in a temporary folder)
 string nameDir = Path.Combine(Path.GetTempPath(), "MagPortTester_" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(nameDir);
-
+ 
 try
 {
     string namePath = Path.Combine(nameDir, "June.magpass");
     File.Copy(Path.Combine("..", "..", "..", "fixtures", "June.magpass"), namePath);
     byte[] nameBytes = File.ReadAllBytes(namePath);
     MagPass namedPass = MagPort.LoadMagPass(namePath);
-
+ 
     // 1. Rename in memory only: the file must not change yet
-    MagPort.SetName("준석 👍", namedPass);
-    Check("SetName: changes the name in memory", MagPort.GetName(namedPass) == "준석 👍");
+    MagPort.SetName("니콜 👍", namedPass);
+    Check("SetName: changes the name in memory", MagPort.GetName(namedPass) == "니콜 👍");
     Check("SetName: does not touch the file", File.ReadAllBytes(namePath).SequenceEqual(nameBytes));
-
-    // 2. Save and load it back
-    MagPort.SaveMagPass(namePath, namedPass);
-    byte[] renamedBytes = File.ReadAllBytes(namePath);
-    Check("SetName: new name survives save and load", MagPort.GetName(MagPort.LoadMagPass(namePath)) == "준석 👍");
-    Check("SetName: file size changed with the name", renamedBytes.Length != nameBytes.Length);
-
-    // The data section is the last 1,480 B of the fixture and must stay the same
-    Check("SetName: avatar and game data survive", renamedBytes.TakeLast(1480).SequenceEqual(nameBytes.TakeLast(1480)));
-
+ 
+    // 2. Save and load back a name in each script
+    (string script, string name)[] testNames =
+    {
+        ("Korean", "니콜"),
+        ("Japanese", "ニコル にこる"),
+        ("Simplified Chinese", "妮可尔"),
+        ("Traditional Chinese", "妮可爾"),
+        ("Thai", "นิโคล"),
+        ("Cyrillic", "Николь"),
+        ("Greek", "Νικόλ"),
+        ("Arabic", "نيكول"),
+        ("Hebrew", "ניקול"),
+        ("Devanagari", "निकोल"),
+        ("Bengali", "নিকোল"),
+        ("Tamil", "நிக்கோல்"),
+        ("Georgian", "ნიკოლ"),
+        ("Armenian", "Նիկոլ"),
+        ("Vietnamese", "Nicole"),
+        ("French", "Nicole"),
+        ("Emoji", "👍🎮"),
+        ("Mixed scripts", "Nicole 니콜 ニコル Николь 👍"),
+    };
+ 
+    foreach (var (script, name) in testNames)
+    {
+        MagPort.SetName(name, namedPass);
+        MagPort.SaveMagPass(namePath, namedPass);
+        byte[] renamedBytes = File.ReadAllBytes(namePath);
+ 
+        Check($"SetName: {script} name survives save and load", MagPort.GetName(MagPort.LoadMagPass(namePath)) == name);
+ 
+        // The data section is the last 1,480 B of the fixture and must stay the same
+        Check($"SetName: {script} name keeps avatar and game data", renamedBytes.TakeLast(1480).SequenceEqual(nameBytes.TakeLast(1480)));
+    }
+ 
     // 3. Change it back: the file must return to the original bytes
     MagPort.SetName("June", namedPass);
     MagPort.SaveMagPass(namePath, namedPass);
     Check("SetName: renaming back restores the original file", File.ReadAllBytes(namePath).SequenceEqual(nameBytes));
-
-    // 4. Allowed names
+ 
+    // 4. Length limit: count the characters people see, not C# chars
+    // Each of these looks like 1 character, but most of them are 2 or more chars in C#
+    (string script, string character)[] testCharacters =
+    {
+        ("Latin", "a"),
+        ("Korean", "콜"),
+        ("Decomposed Korean", "\u110F\u1169\u11AF"),   // the 3 parts of "콜"
+        ("Chinese", "妮"),
+        ("Thai", "นิ"),
+        ("Arabic with a vowel mark", "بَ"),
+        ("Hebrew with a vowel mark", "שָ"),
+        ("Devanagari", "नि"),
+        ("Emoji", "👍"),
+    };
+ 
+    foreach (var (script, character) in testCharacters)
+    {
+        string name32 = string.Concat(Enumerable.Repeat(character, 32));
+        string name33 = string.Concat(Enumerable.Repeat(character, 33));
+ 
+        Check($"SetName: accepts 32 characters ({script})", !Throws(() => MagPort.SetName(name32, namedPass)));
+        Check($"SetName: refuses 33 characters ({script})", Throws(() => MagPort.SetName(name33, namedPass)));
+    }
+ 
+    // 5. Other allowed names
     MagPort.SetName("  June  ", namedPass);
     Check("SetName: trims spaces", MagPort.GetName(namedPass) == "June");
     Check("SetName: accepts 1 character", !Throws(() => MagPort.SetName("J", namedPass)));
-    Check("SetName: accepts 32 characters", !Throws(() => MagPort.SetName(new string('a', 32), namedPass)));
-    Check("SetName: accepts 32 emojis", !Throws(() => MagPort.SetName(string.Concat(Enumerable.Repeat("👍", 32)), namedPass)));
-
-    // 5. Refused names must leave the current name alone
+ 
+    // 6. Refused names must leave the current name alone
     MagPort.SetName("June", namedPass);
     Check("SetName: refuses null", Throws(() => MagPort.SetName(null!, namedPass)));
     Check("SetName: refuses an empty name", Throws(() => MagPort.SetName("", namedPass)));
     Check("SetName: refuses spaces only", Throws(() => MagPort.SetName("   ", namedPass)));
-    Check("SetName: refuses 33 characters", Throws(() => MagPort.SetName(new string('a', 33), namedPass)));
     Check("SetName: refuses a line break", Throws(() => MagPort.SetName("Ju\nne", namedPass)));
     Check("SetName: refused names keep the old name", MagPort.GetName(namedPass) == "June");
 }
@@ -237,6 +295,88 @@ finally
 {
     Directory.Delete(nameDir, true);
 }
+
+
+// 11. SetAvatar (change -> save -> load, on a copy in a temporary folder)
+string avatarDir = Path.Combine(Path.GetTempPath(), "MagPortTester_" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(avatarDir);
+ 
+try
+{
+    string avatarPath = Path.Combine(avatarDir, "June.magpass");
+    File.Copy(Path.Combine("..", "..", "..", "fixtures", "June.magpass"), avatarPath);
+    byte[] avatarFileBytes = File.ReadAllBytes(avatarPath);
+    MagPass avatarPass = MagPort.LoadMagPass(avatarPath);
+ 
+    // Not a real PNG: MagPort only stores the bytes. 200 B, so every game entry must shift
+    byte[] newImage = Enumerable.Range(0, 200).Select(i => (byte)i).ToArray();
+    byte[] expectedImage = (byte[])newImage.Clone();
+ 
+    byte[] ReadAvatar(MagPass p) => MagPort.GetAvatarImage(p.data, p.header, p.manifest);
+ 
+    // 1. Change in memory only: the file must not change yet
+    MagPort.SetAvatar(newImage, avatarPass);
+    Check("SetAvatar: does not touch the file", File.ReadAllBytes(avatarPath).SequenceEqual(avatarFileBytes));
+    Check("SetAvatar: changes the avatar ID to 1", MagPort.GetAvatarId(avatarPass) == "1");
+ 
+    // 2. The game reuses its own array: the pending copy must not change
+    Array.Clear(newImage, 0, newImage.Length);
+ 
+    // 3. Save and load it back
+    MagPort.SaveMagPass(avatarPath, avatarPass);
+    MagPass reloadedPass = MagPort.LoadMagPass(avatarPath);
+    Check("SetAvatar: new image survives save and load", ReadAvatar(reloadedPass).SequenceEqual(expectedImage));
+    Check("SetAvatar: avatar ID survives save and load", MagPort.GetAvatarId(reloadedPass) == "1");
+    Check("SetAvatar: pendingData is empty after saving", avatarPass.pendingData.Count == 0);
+ 
+    // Game data = the data section without the old 77 B avatar (1,480 - 77 = 1,403 B)
+    byte[] avatarSavedBytes = File.ReadAllBytes(avatarPath);
+    Check("SetAvatar: game data survives", avatarSavedBytes.TakeLast(1403).SequenceEqual(avatarFileBytes.TakeLast(1403)));
+ 
+    JObject slot1 = (JObject)reloadedPass.manifest["games"]!["me.junesaturn.theswordcinema"]!["entries"]![0]!;
+    Check("SetAvatar: slot1 moves right after the new image", (long)slot1["offset"]! == 200);
+    Check("SetAvatar: slot1 can still be read", MagPortCore.ReadEntryData(reloadedPass.data, reloadedPass.header, slot1).Length == 41);
+ 
+    // 4. Saving again without changes must give the same file
+    MagPort.SaveMagPass(avatarPath, avatarPass);
+    Check("SetAvatar: can save again", File.ReadAllBytes(avatarPath).SequenceEqual(avatarSavedBytes));
+ 
+    // 5. A pass without an avatar can get one
+    string noAvatarPath = Path.Combine(avatarDir, "NoAvatar.magpass");
+    avatarPass.manifest["profile"]!["public"]!["avatar"]!["image"] = null;
+    avatarPass.manifest["profile"]!["public"]!["avatar"]!["id"] = 0;
+    MagPort.SaveMagPass(noAvatarPath, avatarPass);
+    MagPass noAvatarPass = MagPort.LoadMagPass(noAvatarPath);
+    MagPort.SetAvatar(expectedImage, noAvatarPass);
+    MagPort.SaveMagPass(noAvatarPath, noAvatarPass);
+    Check("SetAvatar: works on a pass without an avatar", ReadAvatar(MagPort.LoadMagPass(noAvatarPath)).SequenceEqual(expectedImage));
+ 
+    // 6. A damaged avatar can be replaced
+    string damagedPath = Path.Combine(avatarDir, "Damaged.magpass");
+    byte[] damagedBytes = (byte[])avatarFileBytes.Clone();
+    damagedBytes[damagedBytes.Length - 1480] ^= 0xFF;   // first byte of the avatar
+    File.WriteAllBytes(damagedPath, damagedBytes);
+    MagPass damagedPass = MagPort.LoadMagPass(damagedPath);
+    MagPort.SetAvatar(expectedImage, damagedPass);
+    MagPort.SaveMagPass(damagedPath, damagedPass);
+    Check("SetAvatar: replaces a damaged avatar", ReadAvatar(MagPort.LoadMagPass(damagedPath)).SequenceEqual(expectedImage));
+ 
+    // 7. Refused images
+    Check("SetAvatar: refuses null", Throws(() => MagPort.SetAvatar(null!, avatarPass)));
+    Check("SetAvatar: refuses an empty image", Throws(() => MagPort.SetAvatar(new byte[0], avatarPass)));
+}
+finally
+{
+    Directory.Delete(avatarDir, true);
+}
+ 
+ 
+ 
+
+
+
+
+
 
 
 

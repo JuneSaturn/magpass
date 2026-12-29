@@ -46,7 +46,7 @@ public static class MagPort
     {
         JObject manifestCopied = (JObject)magPass.manifest.DeepClone();
 
-        byte[] dataSection = MagPortCore.ConstructDataSection(manifestCopied, magPass.data, magPass.header);
+        byte[] dataSection = MagPortCore.ConstructDataSection(manifestCopied, magPass.data, magPass.header, magPass.pendingData);
         byte[] packedMagPass = MagPortCore.Pack(manifestCopied, dataSection);
 
         // Save the packed file
@@ -56,6 +56,9 @@ public static class MagPort
         magPass.data = packedMagPass;
         magPass.header = MagPortCore.ReadHeader(packedMagPass);
         magPass.manifest = manifestCopied;
+
+        // Clear the pending data storage
+        magPass.pendingData.Clear();
     }
 
 
@@ -165,7 +168,17 @@ public static class MagPort
             throw new ArgumentException($"{Interpol.RedNotice()} The selected image is null.");
         }
 
-        magPass.pendingData[("profile", "avatar.png")] = newAvatarImage;
+        // Copy newAvatarImage to the pending data storage in the magPass object
+        magPass.pendingData[("profile", "avatar.png")] = (byte[])newAvatarImage.Clone();
+
+        // Edit the profile manifest to incorporate the new avatar image
+        magPass.manifest["profile"]!["public"]!["avatar"]!["image"] = new JObject
+        {
+            ["path"] = "avatar.png",
+        };
+
+        // Change the avatar ID to 1
+        magPass.manifest["profile"]!["public"]!["avatar"]!["id"] = 1;
 
     }
 
@@ -548,7 +561,7 @@ public static class MagPortCore
     /// <param name="manifest">Manifest to update in place with new offsets and CRCs. Pass a deep copy to keep the original</param>
     /// <param name="data">Entire .magpass file bytes</param>
     /// <param name="h">Header from ReadHeader</param>
-    public static byte[] ConstructDataSection(JObject manifest, byte[] data, Header h)
+    public static byte[] ConstructDataSection(JObject manifest, byte[] data, Header h, Dictionary<(string, string), byte[]> pendingData)
     {
         //------------------------------------------------------------------------------------------------------------------------------------------
         // SETUP
@@ -583,7 +596,19 @@ public static class MagPortCore
         // If the avatar image is null, there is no image in the data. Otherwise avatarImgEntry holds it as JObject
         if (profileManifest["public"]!["avatar"]!["image"] is JObject avatarImgEntry)
         {
-            byte[] avatarBytes = MagPortCore.ReadEntryData(data, h, avatarImgEntry);
+            byte[] avatarBytes;
+
+            // If the pending data storage of the MagPass has an avatar image, use this
+            if (pendingData.ContainsKey(("profile", "avatar.png")))
+            {
+                // Read the avatar data from pendingData (pending data storage)
+                avatarBytes = pendingData[("profile", "avatar.png")];
+            }
+            else
+            {
+                // Read the avatar data directly
+                avatarBytes = ReadEntryData(data, h, avatarImgEntry);
+            }
 
             // Update the avatar image
             profileManifest["public"]!["avatar"]!["image"] = AppendEntry(ms, (string)avatarImgEntry["path"]!, avatarBytes);
