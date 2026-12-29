@@ -34,6 +34,19 @@ public static class MagPort
 {
     // loggedInMagPasses[0] is the 1P (index 0 = player 1, index 1 = player 2, null = empty)
     public static MagPass?[] loggedInMagPasses = new MagPass?[4];
+    
+    // This is the key for your game that distinguishes it from other games
+    public static string? thisGameKey = null; // e.g. "com.developer.gamename"
+
+    /// <summary>
+    /// Update the MagPass automatically every time game data is saved,
+    /// which means MagPort.SaveMagPass() is executed whenever MagPort.SaveGameData() is called.
+    /// This may cause delays if the MagPass or the game data is large. Not recommended for games that use autosave.
+    /// </summary>
+    public static bool alwaysSaveMagPass = false;
+
+    // 
+    public static string? gameDataFolder = null; // e.g. Application.persistentDataPath
 
     //----------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -65,9 +78,79 @@ public static class MagPort
     /// <summary>
     /// Save game data for a single game
     /// </summary>
-    public static void SaveGameData(byte[] gameName)
+    /// <param name="magPass">MagPass object</param>
+    /// <param name="newGameDataPath">Path inside gameDataFolder and the MagPass (e.g. "savedata.dat")</param>
+    /// <param name="newGameData">New game data to save or replace the current one with</param>
+    public static void SaveGameData(MagPass magPass, string newGameDataPath, byte[] newGameData)
     {
+        // Check if the new game data is null and then throw an exception
+        if (newGameData == null || newGameData.Length == 0)
+        {
+            throw new ArgumentException($"{Interpol.RedNotice()} The game data to save is null or empty.");
+        }
 
+        // Check if the game key is null and then throw an exception
+        if (thisGameKey == null) {
+            throw new ArgumentException($"{Interpol.RedNotice()} Cannot find this game's key.");
+        }
+
+        // Check if the path to save file is null or empty
+        if (string.IsNullOrEmpty(newGameDataPath))
+        {
+            throw new ArgumentException($"{Interpol.RedNotice()} The game data path is null or empty.");
+        }
+
+        // Check if gameDataFolder is null or empty
+        if (string.IsNullOrEmpty(gameDataFolder))
+        {
+            throw new ArgumentException($"{Interpol.RedNotice()} gameDataFolder is not set.");
+        }
+        
+        // Check if this game exists in the MagPass
+        if (magPass.manifest["games"]![thisGameKey] == null)
+        {
+            throw new ArgumentException($"{Interpol.RedNotice()} This game is not in the MagPass.");
+        }
+
+        // Create a standalone save file
+        string standalonePath = Path.Combine(gameDataFolder, newGameDataPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(standalonePath)!);
+        MagPortCore.SaveFileSafely(standalonePath, newGameData);
+
+        // Copy newGameData to the pending data storage in the magPass object
+        magPass.pendingData[(thisGameKey, newGameDataPath)] = (byte[])newGameData.Clone();
+
+        // Get the entries of this game from the manifest
+        JArray entries = (JArray)magPass.manifest["games"]![thisGameKey]!["entries"]!;
+
+        // Explore the entries with foreach to find an entry of the same name as newGameDataPath
+        bool isRecentEntryFound = false;
+        foreach (JObject entry in entries)
+        {
+            if (entry["path"]?.ToString() == newGameDataPath)
+            {   
+                isRecentEntryFound = true;
+            }
+        }
+        
+        // If another entry that has the same name doesn't exist
+        if (isRecentEntryFound == false)
+        {
+            // Add new entry field
+            entries.Add(new JObject
+                {
+                    ["path"] = newGameDataPath
+                }
+            );
+        }
+
+        // The workflow of SaveGameData() normally ends here. The new game data is kept in the pending data storage
+        // (a dictionary in the MagPass object), and a standalone save file is written to gameDataFolder.
+        // If alwaysSaveMagPass is true, however, the pending data is saved to the MagPass right away
+        if (alwaysSaveMagPass)
+        {
+            SaveMagPass(magPass.filePath, magPass);
+        }
     }
 
     //----------------------------------------------------------------------------------------------------------------------------------------------
@@ -95,7 +178,7 @@ public static class MagPort
     /// <summary>
     /// Load game data for a single game
     /// </summary>
-    public static void LoadGameData(byte[] gameName)
+    public static void LoadGameData(string gameDataFormat, byte[] newGameData, MagPass magPass)
     {
 
     }
@@ -203,12 +286,11 @@ public static class MagPort
     public static string GetAvatarId(MagPass magPass)
     {
         string avatarId = "???";
-        
-        string? extracedAvatarId = (string?)magPass.manifest["profile"]?["public"]?["avatar"]?["id"];
+        string? extractedAvatarId = (string?)magPass.manifest["profile"]?["public"]?["avatar"]?["id"];
 
-        if (extracedAvatarId != null)
+        if (extractedAvatarId != null)
         {
-            avatarId = extracedAvatarId;
+            avatarId = extractedAvatarId;
         }
 
         return avatarId;
@@ -575,9 +657,9 @@ public static class MagPortCore
                 avatar: {}
                     image: { avatar.png } <----------------- one entry object, no array
         games {} <------------------------------------------ manifest["games"]
-            me.junesaturn.theswordcinema:  <---------------- game keys vary per file
+            com.thedeveloper.snake: <----------------------- game keys vary per file
                 entries: [ slot1.dat, slot2.dat, ... ]
-            me.junesaturn.arcademagique:
+            com.thedeveloper.sudoku:
                 entries: [ save-common.dat, ... ]
 
         * {} = JObject ("key: value" pairs)   [] = JArray (list)
@@ -621,7 +703,7 @@ public static class MagPortCore
         // Same case as above
         JObject gamesManifest = (JObject)manifest["games"]!;
 
-        // Loop once per game (2 in the example above: me.junesaturn.theswordcinema, me.junesaturn.arcademagique)
+        // Loop once per game (2 in the example above: com.thedeveloper.snake, com.thedeveloper.sudoku)
         foreach (JProperty prop in gamesManifest.Properties())
         {
             // All entries of the current game (with old offsets)
@@ -632,7 +714,19 @@ public static class MagPortCore
 
             foreach (JObject entry in oneGameEntries)
             {
-                byte[] extractedBytes = MagPortCore.ReadEntryData(data, h, entry);
+
+                (string, string) key = (prop.Name, (string)entry["path"]!);
+                byte[] extractedBytes;
+
+                if (pendingData.ContainsKey(key))
+                {
+                    extractedBytes = pendingData[key];
+                }
+                else
+                {
+                    extractedBytes = MagPortCore.ReadEntryData(data, h, entry);
+                }
+                
                 newEntries.Add(AppendEntry(ms, (string)entry["path"]!, extractedBytes));
             }
             // Update the game's entries

@@ -369,10 +369,121 @@ finally
 {
     Directory.Delete(avatarDir, true);
 }
- 
- 
- 
 
+// 12. SaveGameData (standalone .dat + MagPass, on a copy in a temporary folder)
+string gameDir = Path.Combine(Path.GetTempPath(), "MagPortTester_" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(gameDir);
+ 
+try
+{
+    const string tscKey = "me.junesaturn.theswordcinema";
+    const string maKey = "me.junesaturn.arcademagique";
+ 
+    string gamePath = Path.Combine(gameDir, "June.magpass");
+    File.Copy(Path.Combine("..", "..", "..", "fixtures", "June.magpass"), gamePath);
+    byte[] gameFileBytes = File.ReadAllBytes(gamePath);
+    MagPass originalPass = MagPort.LoadMagPass(gamePath);
+    MagPass gamePass = MagPort.LoadMagPass(gamePath);
+ 
+    // Read one entry of one game; null if the manifest has no such path
+    byte[]? ReadGame(MagPass p, string gameKey, string path)
+    {
+        JArray entries = (JArray)p.manifest["games"]![gameKey]!["entries"]!;
+        JObject? entry = entries.Cast<JObject>().FirstOrDefault(e => (string?)e["path"] == path);
+        return entry == null ? null : MagPortCore.ReadEntryData(p.data, p.header, entry);
+    }
+ 
+    int CountEntries(MagPass p, string gameKey) => ((JArray)p.manifest["games"]![gameKey]!["entries"]!).Count;
+ 
+    // The folder does not exist yet: SaveGameData must create it
+    string datFolder = Path.Combine(gameDir, "TSC");
+    string slot1Path = Path.Combine(datFolder, "slot1.dat");
+    MagPort.thisGameKey = tscKey;
+    MagPort.gameDataFolder = datFolder;
+    MagPort.alwaysSaveMagPass = false;
+ 
+    // 1. Change an existing slot: the .dat is written right away, the MagPass is not
+    byte[] newSlot1 = System.Text.Encoding.UTF8.GetBytes("Nicole: chapter 7, HP 100, a longer save than the old one");
+    byte[] expectedSlot1 = (byte[])newSlot1.Clone();
+    MagPort.SaveGameData(gamePass, "slot1.dat", newSlot1);
+    Check("SaveGameData: writes the standalone .dat", File.Exists(slot1Path) && File.ReadAllBytes(slot1Path).SequenceEqual(expectedSlot1));
+    Check("SaveGameData: does not touch the MagPass file", File.ReadAllBytes(gamePath).SequenceEqual(gameFileBytes));
+ 
+    // 2. The game reuses its own array: the pending copy must not change
+    Array.Clear(newSlot1, 0, newSlot1.Length);
+ 
+    // 3. Add a new slot, and change settings.dat (Magic Arcade has a settings.dat too)
+    byte[] newSlot4 = System.Text.Encoding.UTF8.GetBytes("Nicole: new slot");
+    byte[] newSettings = System.Text.Encoding.UTF8.GetBytes("volume=30");
+    MagPort.SaveGameData(gamePass, "slot4.dat", newSlot4);
+    MagPort.SaveGameData(gamePass, "settings.dat", newSettings);
+ 
+    // 4. Save and load it back
+    MagPort.SaveMagPass(gamePath, gamePass);
+    MagPass reloadedGame = MagPort.LoadMagPass(gamePath);
+    Check("SaveGameData: changed slot1 survives save and load", expectedSlot1.SequenceEqual(ReadGame(reloadedGame, tscKey, "slot1.dat") ?? new byte[0]));
+    Check("SaveGameData: new slot4 survives save and load", newSlot4.SequenceEqual(ReadGame(reloadedGame, tscKey, "slot4.dat") ?? new byte[0]));
+    Check("SaveGameData: changed settings survive save and load", newSettings.SequenceEqual(ReadGame(reloadedGame, tscKey, "settings.dat") ?? new byte[0]));
+    Check("SaveGameData: pendingData is empty after saving", gamePass.pendingData.Count == 0);
+ 
+    // 5. Everything else must stay the same
+    foreach (string path in new[] { "slot2.dat", "slot3.dat", "autosave.dat", "autobackup.dat" })
+    {
+        Check($"SaveGameData: {path} stays the same", ReadGame(originalPass, tscKey, path)!.SequenceEqual(ReadGame(reloadedGame, tscKey, path)!));
+    }
+    foreach (string path in new[] { "save-common.dat", "save-cpp.dat", "save-web.dat", "save-gml.dat", "settings.dat" })
+    {
+        Check($"SaveGameData: other game's {path} stays the same", ReadGame(originalPass, maKey, path)!.SequenceEqual(ReadGame(reloadedGame, maKey, path)!));
+    }
+    Check("SaveGameData: only slot4 was added", CountEntries(reloadedGame, tscKey) == 7 && CountEntries(reloadedGame, maKey) == 5);
+ 
+    // 6. Saving the same new slot twice must not list it twice
+    MagPort.SaveGameData(gamePass, "slot5.dat", newSlot4);
+    MagPort.SaveGameData(gamePass, "slot5.dat", expectedSlot1);
+    MagPort.SaveMagPass(gamePath, gamePass);
+    reloadedGame = MagPort.LoadMagPass(gamePath);
+    Check("SaveGameData: the last save wins", expectedSlot1.SequenceEqual(ReadGame(reloadedGame, tscKey, "slot5.dat") ?? new byte[0]));
+    Check("SaveGameData: slot5 is listed once", CountEntries(reloadedGame, tscKey) == 8);
+ 
+    // 7. A path with a subfolder works too
+    MagPort.SaveGameData(gamePass, "saves/slot6.dat", newSlot4);
+    Check("SaveGameData: creates a subfolder", File.Exists(Path.Combine(datFolder, "saves", "slot6.dat")));
+ 
+    // 8. alwaysSaveMagPass: one call updates both files
+    MagPort.alwaysSaveMagPass = true;
+    MagPort.SaveGameData(gamePass, "slot1.dat", newSlot4);
+    reloadedGame = MagPort.LoadMagPass(gamePath);
+    Check("SaveGameData: alwaysSaveMagPass updates the .dat", File.ReadAllBytes(slot1Path).SequenceEqual(newSlot4));
+    Check("SaveGameData: alwaysSaveMagPass updates the MagPass", newSlot4.SequenceEqual(ReadGame(reloadedGame, tscKey, "slot1.dat") ?? new byte[0]));
+    Check("SaveGameData: alwaysSaveMagPass leaves nothing pending", gamePass.pendingData.Count == 0);
+    MagPort.alwaysSaveMagPass = false;
+ 
+    // 9. Refused calls must write nothing and leave nothing pending
+    byte[] slot1Before = File.ReadAllBytes(slot1Path);
+    Check("SaveGameData: refuses null data", Throws(() => MagPort.SaveGameData(gamePass, "slot1.dat", null!)));
+    Check("SaveGameData: refuses empty data", Throws(() => MagPort.SaveGameData(gamePass, "slot1.dat", new byte[0])));
+    Check("SaveGameData: refuses a null path", Throws(() => MagPort.SaveGameData(gamePass, null!, newSettings)));
+    Check("SaveGameData: refuses an empty path", Throws(() => MagPort.SaveGameData(gamePass, "", newSettings)));
+ 
+    MagPort.gameDataFolder = null;
+    Check("SaveGameData: refuses when gameDataFolder is not set", Throws(() => MagPort.SaveGameData(gamePass, "slot1.dat", newSettings)));
+    MagPort.gameDataFolder = datFolder;
+ 
+    MagPort.thisGameKey = "me.junesaturn.notinthispass";
+    Check("SaveGameData: refuses a game that is not in the pass", Throws(() => MagPort.SaveGameData(gamePass, "slot1.dat", newSettings)));
+ 
+    MagPort.thisGameKey = null;
+    Check("SaveGameData: refuses when thisGameKey is not set", Throws(() => MagPort.SaveGameData(gamePass, "slot1.dat", newSettings)));
+    Check("SaveGameData: refused calls leave nothing pending", gamePass.pendingData.Count == 0);
+    Check("SaveGameData: refused calls keep the .dat", File.ReadAllBytes(slot1Path).SequenceEqual(slot1Before));
+}
+finally
+{
+    MagPort.thisGameKey = null;
+    MagPort.gameDataFolder = null;
+    MagPort.alwaysSaveMagPass = false;
+    Directory.Delete(gameDir, true);
+}
 
 
 
